@@ -1,0 +1,49 @@
+.mine {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.mine p {
+  margin: 0;
+}
+
+/* Pusty wiersz zostaje w kodzie, bo czytnik ogłasza tylko zmiany w istniejącym. */
+.mine p:empty {
+  display: none;
+}
+
+.mine > * {
+  max-width: 100%;
+}
+
+.heart svg {
+  color: var(--color-rating-community);
+  transition: transform 0.2s ease-out;
+}
+
+.heart[aria-pressed='true'] svg path {
+  fill: currentcolor;
+}
+
+/* Podkład, na którym serce jest widoczne w każdej skórce. */
+.sign {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-on-rating);
+  vertical-align: middle;
+}
+
+.heart:active svg {
+  transform: scale(1.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart svg {
+    transition: none;
+  }
+}

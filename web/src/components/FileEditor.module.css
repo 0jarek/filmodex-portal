@@ -1,0 +1,72 @@
+.editor,
+.items {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.editor h4 {
+  margin: 0;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.match {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+}
+
+.match span {
+  font-weight: 700;
+}
+
+.match label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--size-control);
+}
+
+.match input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+}
+
+.row > button {
+  justify-self: start;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 40rem) {
+  .group {
+    padding: var(--space-3);
+  }
+
+  .items > li:not(.group, :last-child) {
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+}

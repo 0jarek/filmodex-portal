@@ -1,0 +1,120 @@
+/*
+  Wspólne wymiary i kolory, które w każdej skórce są takie same. Resztę kolorów i kroje ma skins/<nazwa>/skin.css.
+  Poza tymi plikami nie wpisujemy kolorów, odstępów ani rozmiarów tekstu.
+*/
+:root {
+  /* Kod QR musi być ciemny na jasnym tle w każdej skórce. */
+  --color-qr: #000;
+  --color-qr-page: #fff;
+
+  /* Podkład pod logo serwisu, które może mieć przezroczyste tło. */
+  --color-logo: #fff;
+
+  /* Jakość ma te same kolory w każdej skórce. Napis jest zawsze, kolor tylko pomaga. */
+  --color-4k: #ffc83d;
+  --color-on-4k: #1b1300;
+  --color-1440p: #0b6e77;
+  --color-1080p: #1f7a4d;
+  --color-720p: #2b5fb8;
+  --color-other-quality: #5b5b63;
+  --color-on-quality: #fff;
+
+  /* Społeczność portalu. Znaki innych źródeł ocen biorą kolory ikon serwerów. */
+  --color-rating-community: #8a2f8f;
+  --color-on-rating: #fff;
+
+  /* Ikony serwerów. Biały rysunek ma na każdym z tych kolorów kontrast co najmniej 4,5, a kafelek odcina się od tła każdej skórki. */
+  --color-on-server: #fff;
+  --server-red: #dd342e;
+  --server-orange: #b95c0f;
+  --server-olive: #807812;
+  --server-green: #278737;
+  --server-teal: #0f8480;
+  --server-blue: #1f76d9;
+  --server-violet: #895dd6;
+  --server-pink: #d03690;
+  --server-gray: #717682;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-wide: clamp(1.25rem, 4vw, 3.75rem);
+  /* W poziomie wycięcie ekranu telefonu może być szersze niż zwykły margines. */
+  --gutter: max(4vw, 1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+
+  --font-code: ui-monospace, monospace;
+  --text-tiny: 0.8125rem;
+  --text-small: 0.9375rem;
+  --text-base: 1rem;
+  --text-large: 1.25rem;
+  --text-title: 1.75rem;
+  --text-quality: 1.1875rem;
+  --text-quality-large: 1.625rem;
+
+  --width-page: 78rem;
+  --width-text: 65ch;
+  --width-form: 26rem;
+  --width-search: 40rem;
+  --width-field: 11rem;
+  --width-choice: 19rem;
+  --width-thumb: 9rem;
+  --width-poster: 18.75rem;
+  --width-qr: 14rem;
+  --width-strip: 21rem;
+  --width-mark: 4rem;
+  --width-episode: 3.5rem;
+  --width-quality: 7.75rem;
+  --width-track-label: 4.75rem;
+  --width-channels: 4.25rem;
+  --width-logo: 10rem;
+  --width-picture: 14rem;
+  --size-control: 2.75rem;
+  --size-logo: 3rem;
+  --size-quality: 4.25rem;
+  --size-outline: 3px;
+}
+
+/* Wartości domyślne skórki. :where() ma zerową wagę, więc skórka podaje tylko to, co zmienia. */
+:where([data-skin]) {
+  --color-band: var(--color-page);
+  --color-band-text: var(--color-text);
+  --color-band-accent: var(--color-accent);
+  --color-band-on-accent: var(--color-on-accent);
+  --color-where: var(--color-surface);
+  --color-where-text: var(--color-text);
+  --color-where-muted: var(--color-muted);
+  --color-where-accent: var(--color-accent);
+  --color-row: var(--color-surface);
+  --color-row-text: var(--color-text);
+
+  --color-good: var(--color-accent);
+  --color-field-border: var(--color-muted);
+
+  /* Moja ocena: tło bloku, taśma, kadry zgaszone i zapalone. */
+  --rate-stage: var(--color-surface);
+  --rate-border: var(--color-border);
+  --rate-text: var(--color-text);
+  --rate-muted: var(--color-muted);
+  --rate-film: #17171c;
+  --rate-hole: #fff;
+  --rate-off: #50505a;
+  --rate-on-off: #fff;
+  --rate-lit: #fff;
+  --rate-on-lit: #17171c;
+  --rate-number: 3.25rem;
+
+  --radius-small: 0.375rem;
+  --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.35);
+  --shadow-cover: none;
+
+  --weight-heading: 700;
+  --stretch-heading: 100%;
+  --leading-hero: 1.1;
+  --text-tile: var(--text-base);
+  --weight-tile: 600;
+  --stretch-tile: 100%;
+  --width-tile: 9rem;
+}

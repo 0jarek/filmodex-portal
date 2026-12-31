@@ -1,0 +1,35 @@
+.face {
+  display: block;
+  width: 100%;
+  fill: var(--color-rating-community);
+  /* Obwódka oddziela znak od tła o podobnym kolorze. */
+  stroke: var(--color-on-rating);
+  stroke-width: 0.9;
+}
+
+.ink {
+  fill: var(--color-on-rating);
+  stroke: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-on-rating);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+
+.own {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--text-small);
+}
+
+.own svg {
+  width: 1.5rem;
+}
+
+.own small {
+  font-size: inherit;
+}

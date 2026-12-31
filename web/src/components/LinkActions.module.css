@@ -1,0 +1,17 @@
+.choices {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.choices p {
+  margin: var(--space-1) 0 0;
+  max-width: var(--width-text);
+  font-size: var(--text-small);
+}
+
+/* Linia oddziela przycisk, który usuwa dane, od zwykłego rozłączenia. */
+.erase {
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--size-outline) solid var(--color-danger);
+}

@@ -1,0 +1,780 @@
+openapi: 3.1.0
+info:
+  title: API pluginu
+  version: 1.3.0
+  description: |
+    Wszystko, co portal przyjmuje od pluginu: rejestrację, status, rotację
+    sekretu, pełną synchronizację, zmiany przyrostowe, okładki, łączenie kont, historię oglądania i ulubione.
+
+    Powtórzenie operacji z tą samą treścią zwraca to samo `jobId`. Porównywane są dokładne bajty treści.
+
+    Podpis `X-Signature` to HMAC-SHA256 (hex, małe litery) z linii połączonych znakiem LF: metoda, ścieżka z query
+    dokładnie jak wysłana, X-Instance-Id, X-Timestamp, X-Nonce, SHA-256 treści (hex). Kluczem jest 32 bajty po
+    zdekodowaniu sekretu z base64.
+  license: { name: AGPL-3.0, identifier: AGPL-3.0-only }
+servers:
+  - url: https://portal.example/api/plugin/v1
+security:
+  - instanceId: []
+    timestamp: []
+    nonce: []
+    signature: []
+paths:
+  /register:
+    post:
+      operationId: register
+      summary: Rejestracja albo ponowne podłączenie instancji jednorazowym kodem
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Zarejestrowano. Sekret jest zwracany tylko raz.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegisterResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /status:
+    get:
+      operationId: getStatus
+      summary: Stan instancji i ustawienia importu, dostępne w każdym stanie
+      parameters:
+        - name: X-Plugin-Version
+          in: header
+          description: Tylko do wyświetlania, bo podpis go nie obejmuje. Brak lub zła wartość zostawia poprzednią.
+          schema: { type: string, maxLength: 32, pattern: "^[0-9A-Za-z.+-]+$" }
+        - name: X-Jellyfin-Version
+          in: header
+          description: Tylko do wyświetlania, bo podpis go nie obejmuje. Brak lub zła wartość zostawia poprzednią.
+          schema: { type: string, maxLength: 32, pattern: "^[0-9A-Za-z.+-]+$" }
+      responses:
+        "200":
+          description: Stan instancji
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "401": { $ref: "#/components/responses/Error" }
+  /secret/rotate:
+    post:
+      operationId: rotateSecret
+      summary: Nowy sekret; stary działa do pierwszego użycia nowego
+      responses:
+        "200":
+          description: Nowy sekret, ważny 24 godziny do pierwszego użycia
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret]
+                properties:
+                  secret: { $ref: "#/components/schemas/Secret" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+  /libraries:
+    put:
+      operationId: putLibraries
+      summary: Pełna lista wybranych bibliotek
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, libraries]
+              properties:
+                revision: { $ref: "#/components/schemas/Revision" }
+                libraries:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [libraryId, name]
+                    properties:
+                      libraryId: { type: string, format: uuid }
+                      name: { type: string, maxLength: 200 }
+      responses: &jobResponses
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /sync/runs:
+    post:
+      operationId: startRun
+      summary: Start pełnego przebiegu; unieważnia poprzedni nieukończony
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [runId, revision]
+              properties:
+                runId: { type: string, format: uuid }
+                revision: { $ref: "#/components/schemas/Revision" }
+      responses: *jobResponses
+  /sync/runs/{runId}/batches:
+    parameters: [{ $ref: "#/components/parameters/RunId" }]
+    post:
+      operationId: addBatch
+      summary: Partia pozycji; numery od zera, bez luk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sequence, items]
+              properties:
+                sequence: { type: integer, minimum: 0 }
+                items:
+                  type: array
+                  maxItems: 200
+                  items: { $ref: "#/components/schemas/Item" }
+      responses: &runResponses
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /sync/runs/{runId}/complete:
+    parameters: [{ $ref: "#/components/parameters/RunId" }]
+    post:
+      operationId: completeRun
+      summary: Koniec przebiegu; dopiero po nim znikają brakujące kopie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [batchCount, itemCount]
+              properties:
+                batchCount: { type: integer, minimum: 0 }
+                itemCount: { type: integer, minimum: 0 }
+                partial:
+                  type: boolean
+                  default: false
+                  description: |
+                    Plugin nie mógł odczytać części bibliotek. Portal kończy przebieg i pierwszy import, ale niczego nie usuwa. Data ostatniej
+                    pełnej synchronizacji się nie zmienia, a prośba `fullSync` czeka dalej.
+      responses: *runResponses
+  /sync/changes:
+    post:
+      operationId: sendChanges
+      summary: Zmiany przyrostowe; pozycji i usunięć razem najwyżej 200
+      description: |
+        Usunięcie nieznanej kopii też zostaje zapamiętane. Gdy to samo `copyId` jest na obu listach, wygrywa usunięcie.
+        Błędne `copyId` na liście usunięć jest pomijane i liczone w `skipped.invalid_copy_id`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changeId, revision, upserts, removedCopyIds]
+              properties:
+                changeId: { type: string, format: uuid }
+                revision: { $ref: "#/components/schemas/Revision" }
+                upserts:
+                  type: array
+                  maxItems: 200
+                  items: { $ref: "#/components/schemas/Item" }
+                removedCopyIds:
+                  type: array
+                  maxItems: 200
+                  items: { type: string, pattern: "^[0-9a-f]{64}$" }
+      responses: *jobResponses
+  /sync/compare:
+    post:
+      operationId: compare
+      summary: Porównanie sum, krok 1; portal niczego na ich podstawie nie usuwa
+      description: |
+        Suma to SHA-256 z wierszy `copyId:check\n` w kolejności `copyId`, tylko dla nieusuniętych kopii. Kopia bez sumy ma wiersz `copyId:\n`.
+        `same: true` bez `partial` znaczy to samo co udane `complete`. 409 `busy`: starsza rewizja, nieprzetworzone zadania albo pierwszy import.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, count, total]
+              properties:
+                revision: { $ref: "#/components/schemas/Revision" }
+                count: { type: integer, minimum: 0, description: "Liczba wierszy, także z pustą sumą" }
+                total: { $ref: "#/components/schemas/Sum" }
+                partial: { type: boolean, default: false, description: "Plugin nie mógł sprawdzić części bibliotek, więc zgodność niczego nie potwierdza" }
+      responses:
+        "200":
+          description: Wynik
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [same]
+                properties:
+                  same: { type: boolean }
+                  groups:
+                    type: array
+                    description: "Tylko gdy `same` jest `false`: sumy grup `00`-`ff`, czyli pierwszych dwóch znaków `copyId`"
+                    minItems: 256
+                    maxItems: 256
+                    items: { $ref: "#/components/schemas/Sum" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /sync/compare/items:
+    post:
+      operationId: compareItems
+      summary: Porównanie sum, krok 2; wiersze z wybranych grup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, groups]
+              properties:
+                revision: { $ref: "#/components/schemas/Revision" }
+                groups:
+                  type: array
+                  minItems: 1
+                  maxItems: 32
+                  items: { type: string, pattern: "^[0-9a-f]{2}$" }
+      responses:
+        "200":
+          description: Kopie z tych grup
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [copyId, check]
+                      properties:
+                        copyId: { $ref: "#/components/schemas/CopyId" }
+                        check: { type: [string, "null"], pattern: "^[0-9a-f]{32}$", description: "Null: portal nie ma całej treści albo prosi o nią ponownie" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /covers/{sha256}:
+    parameters:
+      - { name: sha256, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+    put:
+      operationId: putCover
+      summary: Okładka, o którą portal prosi w missingCovers
+      description: |
+        Do 5 MiB, boki od 50 do 10 000 pikseli, najwyżej 40 megapikseli. Portal rozpoznaje typ po treści,
+        nie po nagłówku. Ponowne wysłanie przyjętej okładki też zwraca 204.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        "204": { description: Okładka zapisana }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /sync/jobs/{jobId}:
+    parameters:
+      - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getJob
+      summary: Stan i wynik zadania
+      responses:
+        "200":
+          description: Zadanie
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /links/codes:
+    post:
+      operationId: createLinkCode
+      summary: Kod do połączenia konta, ważny 10 minut
+      description: Kod wraca tylko raz. Na instancję może czekać najwyżej 10 kodów, dalsze dostają 429 `too_many_codes`.
+      responses:
+        "201":
+          description: Kod
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [linkId, code, expiresAt]
+                properties:
+                  linkId: { type: string, format: uuid }
+                  code: { type: string, pattern: "^[2-9A-HJKMNP-Z]{5}-[2-9A-HJKMNP-Z]{5}$" }
+                  expiresAt: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /links/{linkId}:
+    parameters: [{ $ref: "#/components/parameters/LinkId" }]
+    get:
+      operationId: getLink
+      summary: Stan powiązania
+      responses:
+        "200": &link
+          description: Stan i nazwa konta. Nazwa jest tylko przy `active`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, accountName]
+                properties:
+                  state: { type: string, enum: [waiting, active, expired, ended] }
+                  accountName: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: linkAccount
+      summary: Połączenie przez administratora Jellyfina
+      description: Ponowienie z tą samą treścią daje ten sam wynik.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountRef]
+              properties:
+                accountRef: { type: string, format: uuid }
+      responses:
+        "200": *link
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: endLink
+      summary: Rozłączenie, można powtórzyć
+      responses:
+        "204": { description: Rozłączone albo nieznane }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /accounts:
+    get:
+      operationId: getAccounts
+      summary: Konta portalu przypisane do tej instancji
+      responses:
+        "200":
+          description: Lista. `accountRef` jest inne na każdej instancji, a `name` nigdy nie jest adresem e-mail.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      type: object
+                      required: [accountRef, name, linked]
+                      properties:
+                        accountRef: { type: string, format: uuid }
+                        name: { type: string }
+                        linked: { type: boolean }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /links/{linkId}/history:
+    parameters: [{ $ref: "#/components/parameters/LinkId" }]
+    post:
+      operationId: sendHistory
+      summary: Historia oglądania
+      description: |
+        Pozycję o rewizji nie wyższej niż zapisana portal pomija i liczy jako `outdated`. Datę z przyszłości pomija, a resztę pozycji przyjmuje.
+        503 `busy` oznacza, że serwer właśnie coś importuje. Tę samą partię trzeba ponowić.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, items]
+              properties:
+                revision: { $ref: "#/components/schemas/Revision" }
+                items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [copyId]
+                    properties:
+                      copyId: { $ref: "#/components/schemas/CopyId" }
+                      watched: { type: [boolean, "null"], description: "Brak pola niczego nie zmienia." }
+                      watchedAt: { type: [string, "null"], format: date-time }
+                      dateKind: { type: string, enum: [played, marked, unknown] }
+                      progressPercent: { type: [integer, "null"], minimum: 1, maximum: 99 }
+                      progressAt: { type: [string, "null"], format: date-time }
+      responses:
+        "200":
+          description: Partia zapisana w całości
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /links/{linkId}/favorites:
+    parameters: [{ $ref: "#/components/parameters/LinkId" }]
+    post:
+      operationId: sendFavorites
+      summary: Ulubione filmy i seriale
+      description: |
+        Zasady jak w historii, ale z osobnym licznikiem rewizji.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, items]
+              properties:
+                revision: { $ref: "#/components/schemas/Revision" }
+                items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [copyId, favorite]
+                    properties:
+                      copyId: { $ref: "#/components/schemas/CopyId" }
+                      favorite: { type: boolean }
+      responses:
+        "200":
+          description: Partia zapisana w całości
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /favorites/requests:
+    get:
+      operationId: getFavoriteRequests
+      summary: Prośby o zmianę ulubionych, z długim oczekiwaniem
+      description: |
+        Portal odpowiada od razu, gdy jest prośba, a najpóźniej po `wait` sekundach pustą listą. Prośba bez wyniku wraca,
+        ale nie wcześniej niż 5 sekund po poprzednim podaniu, a po 24 godzinach wygasa.
+      parameters:
+        - { name: wait, in: query, schema: { type: integer, minimum: 0, maximum: 45 } }
+      responses:
+        "200":
+          description: Najwyżej 100 próśb
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requests]
+                properties:
+                  requests:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      required: [requestId, linkId, copyIds, favorite, ageSeconds]
+                      properties:
+                        requestId: { type: string, format: uuid }
+                        linkId: { type: string, format: uuid }
+                        copyIds: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/CopyId" } }
+                        favorite: { type: boolean }
+                        ageSeconds: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /favorites/results:
+    post:
+      operationId: sendFavoriteResults
+      summary: Wyniki próśb
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [results]
+              properties:
+                results:
+                  type: array
+                  items:
+                    type: object
+                    required: [requestId, result]
+                    properties:
+                      requestId: { type: string, format: uuid }
+                      result: { type: string, enum: [done, superseded, not_available, failed] }
+      responses:
+        "204": { description: Przyjęte. Nieznane prośby są pomijane. }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    LinkId: { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+    RunId: { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+  securitySchemes:
+    instanceId: { type: apiKey, in: header, name: X-Instance-Id, description: UUID instancji }
+    timestamp: { type: apiKey, in: header, name: X-Timestamp, description: "Sekundy Unix, najwyżej 300 s różnicy" }
+    nonce: { type: apiKey, in: header, name: X-Nonce, description: "32 losowe znaki hex, jednorazowe" }
+    signature: { type: apiKey, in: header, name: X-Signature, description: Podpis opisany wyżej }
+  responses:
+    Accepted:
+      description: Zadanie zapisane, wykona je worker
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [jobId]
+            properties:
+              jobId: { type: string, format: uuid }
+    Error:
+      description: Błąd
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooManyRequests:
+      description: Za dużo prób
+      headers:
+        Retry-After:
+          description: Ile sekund odczekać
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Secret:
+      type: string
+      description: base64 z 32 losowych bajtów
+    InstanceStatus:
+      type: string
+      enum: [pending, active, blocked, revoked]
+    RegisterRequest:
+      type: object
+      required: [registrationCode, name, jellyfinVersion, pluginVersion, contractVersion]
+      properties:
+        registrationCode: { type: string, maxLength: 100 }
+        name: { type: string, maxLength: 100 }
+        jellyfinVersion: { type: string, maxLength: 50 }
+        pluginVersion: { type: string, maxLength: 50 }
+        contractVersion: { type: integer, const: 1 }
+    RegisterResponse:
+      type: object
+      required: [instanceId, secret, status]
+      properties:
+        instanceId: { type: string, format: uuid }
+        secret: { $ref: "#/components/schemas/Secret" }
+        status: { $ref: "#/components/schemas/InstanceStatus" }
+    Status:
+      type: object
+      required: [status, contractVersion, serverTime, lastRevision, itemTypes, initialization, compare, fields, missingCovers, refreshCopies]
+      properties:
+        status: { $ref: "#/components/schemas/InstanceStatus" }
+        contractVersion: { type: integer }
+        serverTime: { type: string, format: date-time }
+        lastRevision: { type: integer, format: int64 }
+        itemTypes:
+          type: array
+          description: Typy pozycji, które przyjmuje portal. Seriale wolno wysłać tylko wtedy, gdy są tu `series` i `episode`.
+          items: { type: string, enum: [movie, series, episode] }
+        initialization:
+          type: string
+          enum: [importing, complete]
+          description: |
+            `importing` trwa, dopóki portal nie przetworzy pierwszego pełnego przebiegu i nie dostanie jego okładek. Do tego czasu plugin wysyła
+            tylko biblioteki, pełny przebieg i okładki, a `refreshCopies` jest puste. Okładki odrzucone się nie liczą, a po godzinie bez nowej
+            okładki portal kończy bez pozostałych. `complete` jest trwałe.
+        compare: { type: boolean, const: true, description: "Portal zna `check` i `/sync/compare`" }
+        fullSync:
+          type: string
+          format: uuid
+          description: |
+            Administrator prosi o pełną listę od nowa. Jeden pełny przebieg na każdy numer. Pole znika po zwykłym `complete` przebiegu rozpoczętego
+            po prośbie albo po 7 dniach. Nie ma go podczas `importing`.
+        fields:
+          type: array
+          items: { type: string, enum: [descriptions, genres, countries, people, runtime, ageRating, ratings] }
+        missingCovers:
+          type: array
+          maxItems: 100
+          items: { type: string, pattern: "^[0-9a-f]{64}$" }
+        refreshCopies:
+          type: array
+          description: |
+            Kopie, o których ponowne przysłanie prosi portal. Plugin wysyła je przez `/sync/changes` także bez zmian,
+            a nieistniejące podaje w `removedCopyIds`. Pozycja znika po przyjęciu nowszej rewizji, a najpóźniej
+            24 godziny po pierwszym podaniu jej pluginowi. Prośba, której plugin nie odebrał, wygasa po 7 dniach.
+          maxItems: 100
+          items: { type: string, pattern: "^[0-9a-f]{64}$" }
+        history:
+          type: object
+          description: |
+            Czynne powiązania kont. Pola nie ma, dopóki instancja nie jest `active`, a `initialization` nie jest `complete`. Brak pola niczego nie
+            wysyła i niczego nie rozłącza. Gdy pole jest, a powiązania na liście nie ma, plugin je kasuje.
+          required: [links]
+          properties: &links
+            links:
+              type: array
+              items:
+                type: object
+                required: [linkId, lastRevision]
+                properties:
+                  linkId: { type: string, format: uuid }
+                  lastRevision: { type: integer, format: int64 }
+        favorites: { type: object, description: "Jak `history`, z osobnym licznikiem.", required: [links], properties: *links }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              type: string
+              description: |
+                400: unsupported_contract, invalid_json. 401: invalid_headers, invalid_timestamp, invalid_signature,
+                replayed_nonce. 403: instance_pending, instance_blocked, instance_revoked. 404: not_found, unknown_run, unknown_job.
+                409: content_mismatch, run_closed, run_expired, busy. 413: payload_too_large, too_many_items. 422: invalid_data, invalid_registration_code,
+                cover_hash_mismatch, cover_not_requested, invalid_cover. 429: too_many_requests.
+            message: { type: string }
+            details: { type: array, items: { type: string } }
+    CopyId: { type: string, pattern: "^[0-9a-f]{64}$" }
+    Sum: { type: string, pattern: "^[0-9a-f]{64}$" }
+    IntakeResult:
+      type: object
+      required: [applied, outdated, unknownCopyIds]
+      properties:
+        applied: { type: integer }
+        outdated: { type: integer }
+        unknownCopyIds: { type: array, items: { $ref: "#/components/schemas/CopyId" } }
+    Revision:
+      type: integer
+      format: int64
+      minimum: 0
+    Job:
+      type: object
+      required: [jobId, status, error, counts]
+      properties:
+        jobId: { type: string, format: uuid }
+        status: { type: string, enum: [queued, processing, done, failed] }
+        error:
+          type: [string, "null"]
+          description: "Dla failed: incomplete_run (liczby partii lub pozycji się nie zgadzają) albo internal_error"
+        counts:
+          description: Brak wartości, dopóki zadanie się nie skończy
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [items, applied, pending, waitingForSeries, outdated, removed, removalSkipped, partial, skipped]
+              properties:
+                items: { type: integer, description: Otrzymane pozycje }
+                applied: { type: integer, description: Zapisane kopie }
+                pending: { type: integer, description: Zapisane filmy i seriale czekające na moderację. Odcinki się nie liczą. }
+                waitingForSeries: { type: integer, description: Odcinki zapisane, ale ukryte, bo serwer nie przysłał jeszcze ich serialu }
+                outdated: { type: integer, description: Pominięte z powodu starszej rewizji }
+                removed: { type: integer, description: Usunięte kopie }
+                removalSkipped: { type: boolean, description: Przebieg nie mógł niczego usunąć }
+                partial: { type: boolean, description: "Przebieg był niepełny (`partial` w `complete`)" }
+                skipped:
+                  type: object
+                  description: "Liczba pominiętych według przyczyny: invalid_copy_id, unsupported_type, unknown_library, missing_title, invalid_series"
+                  additionalProperties: { type: integer }
+    Track:
+      type: object
+      properties:
+        language: { type: [string, "null"] }
+        codec: { type: [string, "null"] }
+        channels: { type: [integer, "null"] }
+    Item:
+      type: object
+      description: Film (`movie`), serial (`series`, bez pliku) albo plik odcinka (`episode`)
+      required: [copyId, libraryId, type]
+      properties:
+        copyId: { type: string, pattern: "^[0-9a-f]{64}$" }
+        libraryId: { type: string, format: uuid }
+        type: { type: string, enum: [movie, series, episode] }
+        check: { type: string, pattern: "^[0-9a-f]{32}$", description: "Pierwsze 32 znaki SHA-256 treści pozycji bez tego pola. Portal go nie przelicza. Bez niego kopia ma w porównaniu pustą sumę." }
+        title: { type: [string, "null"], maxLength: 500, description: Wymagany dla filmu i serialu }
+        seriesCopyId: { type: string, pattern: "^[0-9a-f]{64}$", description: "Odcinek: `copyId` serialu z tej samej biblioteki. Wymagany." }
+        seasonNumber: { type: [integer, "null"], minimum: 0, maximum: 9999, description: "Odcinek: 0 to odcinki specjalne" }
+        episodeNumber: { type: [integer, "null"], minimum: 0, maximum: 99999 }
+        episodeNumberEnd: { type: [integer, "null"], description: "Odcinek: ostatni numer, gdy w pliku jest ich kilka" }
+        airDate: { type: [string, "null"], format: date }
+        endYear: { type: [integer, "null"], description: "Serial: rok ostatniego odcinka" }
+        status: { type: [string, "null"], enum: [continuing, ended, unreleased, null], description: Serial }
+        displayOrder: { type: [string, "null"], enum: [dvd, absolute, null], description: Serial }
+        originalTitle: { type: [string, "null"] }
+        metadataLanguage: { type: [string, "null"] }
+        year: { type: [integer, "null"] }
+        providerIds:
+          type: [object, "null"]
+          properties:
+            imdb: { type: [string, "null"] }
+            tmdb: { type: [string, "null"] }
+            tvdb: { type: [string, "null"] }
+        coverSha256: { type: [string, "null"] }
+        technical:
+          type: [object, "null"]
+          properties:
+            width: { type: [integer, "null"] }
+            height: { type: [integer, "null"] }
+            videoRange: { type: [string, "null"] }
+            videoCodec: { type: [string, "null"] }
+            edition: { type: [string, "null"] }
+            audio: { type: [array, "null"], items: { $ref: "#/components/schemas/Track" } }
+            subtitles: { type: [array, "null"], items: { $ref: "#/components/schemas/Track" } }
+        extended:
+          type: [object, "null"]
+          description: Tylko pola z listy `fields` w `/status`. Pozostałe portal pomija.
+          properties:
+            overview: { type: [string, "null"], maxLength: 10000 }
+            genres: { type: [array, "null"], items: { type: string } }
+            countries: { type: [array, "null"], items: { type: string } }
+            people:
+              type: [array, "null"]
+              items:
+                type: object
+                required: [name, role]
+                properties:
+                  name: { type: string }
+                  role: { type: string, enum: [actor, director] }
+                  character: { type: [string, "null"] }
+            runtimeMinutes: { type: [integer, "null"] }
+            ageRating: { type: [string, "null"] }
+            communityRating: { type: [number, "null"] }

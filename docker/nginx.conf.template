@@ -1,0 +1,149 @@
+# ${TUNNEL_ADDRESS} i ${PUBLIC_URL} wstawia przy starcie skrypt z obrazu nginx.
+# Połączenie z kontenera cloudflared. Sprawdzamy prawdziwego nadawcę, a nie adres z nagłówka.
+geo $realip_remote_addr $from_tunnel {
+    default 0;
+    ${TUNNEL_ADDRESS} 1;
+}
+# Bez publicznego adresu https API mogłoby mieć włączone konto testowe, więc tunel wtedy nie wpuszcza.
+map "$from_tunnel ${PUBLIC_URL}" $tunnel_refused {
+    default 0;
+    "~^1 https://" 0;
+    "~^1 " 1;
+}
+# HSTS tylko wtedy, gdy przeglądarka naprawdę łączy się przez HTTPS. Pustego nagłówka nginx nie wysyła.
+map "$from_tunnel $http_x_forwarded_proto" $hsts {
+    default "";
+    "1 https" "max-age=31536000";
+}
+
+# Pliki z /assets/ mają w nazwie skrót treści, więc nigdy się nie zmieniają. Resztę (strona, sw.js, manifest, version.json) przeglądarka
+# sprawdza za każdym razem, żeby po wdrożeniu nie została stara strona z nowym API. O odpowiedziach API decyduje samo API.
+map $uri $cache_control {
+    default "no-cache";
+    ~^/assets/ "public, max-age=31536000, immutable";
+    ~*^/api/ "";
+}
+
+# Adres wyników zawiera to, czego ktoś szuka, więc log ma samą ścieżkę: bez zapytania i bez strony, z której przyszło.
+map $request_uri $path_only {
+    default "";
+    "~^(?<path>[^?]*)" $path;
+}
+log_format without_query '$remote_addr - [$time_local] "$request_method $path_only" $status $body_bytes_sent "$http_user_agent"';
+
+server {
+    listen 8080;
+    server_tokens off;
+    access_log /dev/stdout without_query;
+    # Zwykłe błędy połączenia z API zapisują cały adres z zapytaniem. Widać je w logu wyżej jako odpowiedź 502 lub 504.
+    error_log /dev/stderr crit;
+    root /usr/share/nginx/html;
+    # Partia importu ma do 2 MiB, okładka do 5 MiB. Dokładne limity sprawdza API.
+    client_max_body_size 6m;
+
+    # Adres klienta z Cloudflare przyjmujemy tylko od kontenera cloudflared.
+    set_real_ip_from ${TUNNEL_ADDRESS};
+    real_ip_header CF-Connecting-IP;
+    if ($tunnel_refused) {
+        return 503;
+    }
+
+    # data: tylko dla obrazków, bo avatar przychodzi w odpowiedzi API i nie ma własnego adresu.
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Strict-Transport-Security $hsts always;
+    # Bez always: brakujący plik z /assets/ nie może zostać w przeglądarce na rok.
+    add_header Cache-Control $cache_control;
+
+    # Zmienna wymusza ponowne sprawdzanie adresu, gdy kontener API zostanie wymieniony.
+    resolver 127.0.0.11 valid=10s;
+    location /api/ {
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        # Nadpisuje nagłówek od klienta, żeby nie dało się podać cudzego adresu.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # Plugin czeka na prośby o ulubione do 45 s, więc nginx musi czekać dłużej.
+        proxy_read_timeout 75s;
+    }
+
+    # Zdjęcie na avatar może mieć 10 MiB, więcej niż partia importu i okładka. Dokładny limit sprawdza API.
+    location = /api/account/avatar/file {
+        client_max_body_size 11m;
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+
+    # Obrazek ikony serwera i źródła ocen, z tym samym limitem.
+    location ~ ^/api/admin/(instances/[0-9a-fA-F-]+/icon|ratings/signs/[a-z]+)/file$ {
+        client_max_body_size 11m;
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+
+    # Adres powrotu z Google zawiera jednorazowy kod, więc nie trafia do logów.
+    location = /api/google/callback {
+        access_log off;
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+
+    # Link z maila działa bez logowania, więc jego znak też nie trafia do logów.
+    location ~* ^/api/unsubscribe/ {
+        access_log off;
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+
+    # Prywatny adres kalendarza to sekret, więc nie trafia do żadnego logu, także przy błędzie i wpisany wielkimi literami.
+    location ~* ^/api/calendar/feed/ {
+        access_log off;
+        error_log /dev/null;
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+
+    # Podgląd newslettera jest w ramce na stronie portalu, więc ma własne, ostrzejsze zasady z API zamiast zakazu ramek wyżej.
+    location ~ ^/api/admin/newsletters/[0-9a-f-]+/preview$ {
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+        add_header Strict-Transport-Security $hsts always;
+    }
+
+    # nginx nie zna tego rozszerzenia.
+    location ~ ^/manifest\.[a-z]+\.webmanifest$ {
+        types { }
+        default_type application/manifest+json;
+        try_files $uri =404;
+    }
+
+    # Bez tego brakujący plik dawałby stronę główną, a przeglądarka wzięłaby ją za service worker albo numer wersji.
+    location ~ ^/(sw\.js|version\.json)$ {
+        try_files $uri =404;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

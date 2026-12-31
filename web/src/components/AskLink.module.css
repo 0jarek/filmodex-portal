@@ -1,0 +1,10 @@
+.ask {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  text-decoration: none;
+}
+
+.ask:hover {
+  text-decoration: underline;
+}

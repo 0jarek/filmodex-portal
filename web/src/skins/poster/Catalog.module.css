@@ -1,0 +1,31 @@
+.lead {
+  --color-accent: var(--color-band-accent);
+  --color-on-accent: var(--color-band-on-accent);
+  --color-danger: var(--color-band-accent);
+
+  display: grid;
+  grid-column: full;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--gutter) calc(var(--lead-overlap) + var(--space-6));
+  background: var(--color-band);
+  color: var(--color-band-text);
+}
+
+/* Styka się z nagłówkiem portalu tylko wtedy, gdy nie ma nad nim komunikatu. */
+.lead:first-child {
+  margin-top: calc(-1 * var(--space-6));
+}
+
+.lead h2 {
+  max-width: 12ch;
+  font-size: var(--text-lead);
+  line-height: 0.92;
+}
+
+.wall {
+  display: grid;
+  grid-column: full;
+  gap: var(--space-6);
+  margin-top: calc(-1 * var(--lead-overlap));
+  padding-inline: var(--gutter);
+}

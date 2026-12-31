@@ -1,0 +1,146 @@
+.season {
+  border: 1px solid var(--color-border);
+  border-radius: min(var(--radius-large), var(--space-3));
+}
+
+.season h5 button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  min-height: var(--size-control);
+  padding: var(--space-3);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-large);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.season h5 button::before {
+  content: '▸';
+}
+
+.season h5 button[aria-expanded='true']::before {
+  content: '▾';
+}
+
+/* Tylko dopiski sezonu i odcinka, nie napis na etykiecie jakości. */
+.season h5 small,
+.episodes > li > div > small {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.inside {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.inside[hidden] {
+  display: none;
+}
+
+.episodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Przeglądarka nie układa odcinków, których nie widać na ekranie. */
+.episodes > li {
+  display: grid;
+  grid-template-columns: var(--width-episode) minmax(0, 1fr) minmax(0, auto);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.differs {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-small);
+}
+
+.season h5 {
+  margin: 0;
+}
+
+/* Kolor to tylko dodatek, bo stan jest też napisany. */
+.absent b {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+/* Zawsze we własnym wierszu, żeby na każdej szerokości był w tym samym miejscu. */
+.state {
+  margin-top: var(--space-1);
+}
+
+/* Podpis kolumny ze znacznikami. */
+.column {
+  color: var(--color-where-muted);
+  font-size: var(--text-small);
+  text-align: end;
+}
+
+.mark label {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  cursor: pointer;
+}
+
+.mark input {
+  width: 1.5rem;
+  height: 1.5rem;
+  cursor: inherit;
+}
+
+.mark input:checked {
+  color: var(--color-where-accent);
+}
+
+.mark {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  justify-items: end;
+  max-width: var(--width-field);
+  font-size: var(--text-small);
+  text-align: end;
+}
+
+@media (max-width: 47.5rem) {
+  .episodes > li {
+    grid-template-columns: 2rem minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .mark {
+    max-width: 6rem;
+  }
+}

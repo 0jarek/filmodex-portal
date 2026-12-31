@@ -1,0 +1,23 @@
+.overview {
+  max-width: var(--width-text);
+}
+
+.overview p {
+  white-space: pre-line;
+}
+
+.overview small {
+  color: var(--color-muted);
+}
+
+.dates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Pod głównym tytułem, tylko gdy jest inny. */
+.original {
+  margin: 0;
+  color: var(--color-muted);
+}

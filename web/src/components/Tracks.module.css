@@ -1,0 +1,70 @@
+.tracks {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--width-track-label) minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.tracks dt {
+  font-weight: 600;
+}
+
+.tracks dd {
+  margin: 0;
+}
+
+.audio,
+.labels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audio {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.audio li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--width-channels) minmax(0, 1.3fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.channels {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-row-text);
+  color: var(--color-row);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.labels li {
+  padding: 0 var(--space-2);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-small);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 40rem) {
+  .tracks {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .tracks dd + dt {
+    margin-top: var(--space-2);
+  }
+}

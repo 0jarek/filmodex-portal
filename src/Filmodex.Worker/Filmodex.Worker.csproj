@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Filmodex.Data/Filmodex.Data.csproj" />
+    <ProjectReference Include="../Filmodex.Images/Filmodex.Images.csproj" />
+  </ItemGroup>
+</Project>

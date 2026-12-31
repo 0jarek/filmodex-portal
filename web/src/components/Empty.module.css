@@ -1,0 +1,12 @@
+.empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  max-width: var(--width-search);
+  margin: var(--space-4) auto;
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: center;
+}

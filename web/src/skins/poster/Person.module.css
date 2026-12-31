@@ -1,0 +1,77 @@
+.lead {
+  position: relative;
+  isolation: isolate;
+  grid-column: full;
+  padding: var(--space-6) var(--gutter) calc(var(--lead-overlap) + var(--space-6));
+  overflow: hidden;
+  background: var(--color-band);
+  color: var(--color-band-text);
+}
+
+.lead:first-child {
+  margin-top: calc(-1 * var(--space-6));
+}
+
+.lead h2 {
+  max-width: 12ch;
+  font-size: var(--text-lead);
+  line-height: 0.92;
+}
+
+/* Stare plakaty prześwitują spod farby. */
+.torn {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: flex;
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+}
+
+.torn img {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sheet {
+  position: relative;
+  display: grid;
+  grid-column: full;
+  grid-template-columns: minmax(0, var(--width-poster)) minmax(0, 1fr);
+  gap: var(--space-wide);
+  margin-bottom: var(--space-8);
+  padding-inline: var(--gutter);
+}
+
+.photo {
+  margin-top: calc(-1 * var(--lead-overlap));
+  border: 0.75rem solid var(--color-surface);
+  box-shadow: var(--shadow-cover);
+  rotate: -2.5deg;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding-top: var(--space-4);
+}
+
+.facts {
+  font-size: var(--text-large);
+  font-weight: 800;
+  font-stretch: var(--stretch-tile);
+}
+
+@media (max-width: 47.5rem) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photo {
+    max-width: 15rem;
+  }
+}

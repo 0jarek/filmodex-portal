@@ -1,0 +1,13 @@
+# Builds the images from this folder instead of downloading them:
+#   FILMODEX_IMAGES=filmodex- FILMODEX_TAG=local docker compose -f compose.yaml -f compose.build.yaml up -d --build --wait
+services:
+  migrations:
+    build: { context: ., dockerfile: docker/dotnet.Dockerfile, target: migrations }
+  api:
+    build: { context: ., dockerfile: docker/dotnet.Dockerfile, target: api }
+  worker:
+    build: { context: ., dockerfile: docker/dotnet.Dockerfile, target: worker }
+  backup:
+    build: { context: ., dockerfile: docker/dotnet.Dockerfile, target: backup }
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile, args: { SERVICE_WORKER: "${FILMODEX_SERVICE_WORKER:-on}" } }

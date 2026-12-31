@@ -1,0 +1,234 @@
+name: filmodex
+
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  mem_limit: 128m
+  pids_limit: 200
+  # Bez rotacji logi mogłyby zapełnić dysk.
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-database: &database
+  Database__Host: db
+
+services:
+  db:
+    <<: *app
+    image: postgres:18
+    user: postgres
+    tmpfs: [/tmp, "/run/postgresql:uid=999,gid=999"]
+    mem_limit: 1g
+    pids_limit: 400
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_superuser
+    secrets: [db_superuser]
+    volumes: [db-data:/var/lib/postgresql]
+    networks: [data]
+    shm_size: 128m
+    healthcheck:
+      # Przez TCP, bo podczas pierwszej inicjalizacji serwer słucha tylko na gnieździe lokalnym.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Tworzy role i bazy, ustawia hasła. Kończy pracę po każdym uruchomieniu.
+  db-init:
+    <<: *app
+    image: postgres:18
+    restart: "no"
+    user: postgres
+    entrypoint: [sh, /bootstrap.sh]
+    environment: { PGHOST: db, PGUSER: postgres }
+    volumes: ["./db/bootstrap.sh:/bootstrap.sh:ro"]
+    secrets:
+      - db_superuser
+      - db_migrator
+      - db_identity
+      - db_catalog
+      - db_availability
+      - db_user_data
+      - db_search
+      - db_secrets_api
+      - db_secrets_worker
+      - db_backup
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Tylko ten kontener zna hasło roli migracyjnej.
+  migrations:
+    <<: *app
+    restart: "no"
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}migrations:${FILMODEX_TAG:-0.10.0-beta}"
+    environment: *database
+    mem_limit: 256m
+    secrets: [db_migrator]
+    networks: [data]
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+
+  api:
+    <<: *app
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}api:${FILMODEX_TAG:-0.10.0-beta}"
+    # Zapas na przetwarzanie dwóch dużych okładek naraz.
+    mem_limit: 1g
+    environment:
+      <<: *database
+      Proxy__TrustedAddresses: "${FILMODEX_FRONT_PREFIX:-172.30.89}.250"
+      # Od tego adresu zależą linki w poczcie, powrót z Google i passkeys. Te ostatnie nie działają na 127.0.0.1.
+      App__PublicUrl: "${FILMODEX_PUBLIC_URL:-http://localhost:${FILMODEX_PORT:-8090}}"
+      TestAdmin__Enabled: "${FILMODEX_TEST_ADMIN:-0}"
+      Google__Offline: "${FILMODEX_API_OFFLINE:-true}"
+      App__Profiles: "${COMPOSE_PROFILES:-}"
+    secrets:
+      - db_identity
+      - db_catalog
+      - db_availability
+      - db_user_data
+      - db_search
+      - db_secrets_api
+      - setup_code
+      - api_encryption_keys
+      - test_admin
+    networks: [data, front, google]
+    depends_on:
+      migrations: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /health/ready HTTP/1.0\r\n\r\n" >&3; head -1 <&3 | grep -q " 200 "'
+      interval: 10s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+
+  worker:
+    <<: *app
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}worker:${FILMODEX_TAG:-0.10.0-beta}"
+    mem_limit: 512m
+    environment: *database
+    secrets: [db_catalog, db_availability, db_secrets_worker, worker_encryption_key]
+    # outbound tylko do poczty, TMDB, TVDB, pliku ocen IMDb, MDBList i zdjęć kont Google. Bazy i API w niej nie ma.
+    networks: [data, outbound]
+    depends_on:
+      migrations: { condition: service_completed_successfully }
+    healthcheck:
+      # Worker odświeża ten plik co 15 s, jeśli ma połączenie z bazą.
+      test: [CMD-SHELL, 'test -n "$$(find /tmp/filmodex-worker-alive -mmin -1)"']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+  # Robi kopie według ustawień z panelu. Widzi tylko bazę i folder kopii, bez kluczy i bez Internetu.
+  backup:
+    <<: *app
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}backup:${FILMODEX_TAG:-0.10.0-beta}"
+    mem_limit: 512m
+    # Właściciel folderu na kopie na tym komputerze.
+    user: "${FILMODEX_BACKUP_USER:-1000:1000}"
+    environment: *database
+    secrets: [db_backup]
+    volumes:
+      # Osobny zasób, niezależny od wolumenu bazy: folder, inny dysk albo zamontowany udział sieciowy.
+      - { type: bind, source: "${FILMODEX_BACKUP_DIR:-./backup}", target: /backup }
+    networks: [data]
+    depends_on:
+      migrations: { condition: service_completed_successfully }
+    healthcheck:
+      # Mówi tylko, czy proces działa. Odłączony dysk nie może zatrzymać portalu, dlatego ostrzega o nim panel.
+      test: [CMD-SHELL, 'test -n "$$(find /tmp/filmodex-backup-alive -mmin -1)"']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+  web:
+    <<: *app
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}web:${FILMODEX_TAG:-0.10.0-beta}"
+    ports: ["127.0.0.1:${FILMODEX_PORT:-8090}:8080"]
+    environment:
+      TUNNEL_ADDRESS: "${FILMODEX_EDGE_PREFIX:-172.30.92}.250"
+      PUBLIC_URL: "${FILMODEX_PUBLIC_URL:-}"
+    # nginx wpisuje tu przy starcie konfigurację z adresem tunelu.
+    tmpfs: [/tmp, "/etc/nginx/conf.d:uid=101,gid=101"]
+    # Bez serwera nazw spoza Dockera, bo WWW nie ma czego szukać w Internecie.
+    dns: [127.0.0.1]
+    networks:
+      published:
+      edge:
+      # Stały adres, bo API ufa nagłówkowi z adresem klienta tylko od tego kontenera.
+      front: { ipv4_address: "${FILMODEX_FRONT_PREFIX:-172.30.89}.250" }
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+      start_interval: 2s
+
+  # Wejście z Internetu przez Cloudflare. Działa tylko po włączeniu profilu "tunnel" w pliku .env.
+  cloudflared:
+    <<: *app
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run --token-file /run/secrets/tunnel_token
+    secrets: [tunnel_token]
+    networks:
+      tunnel:
+      # Stały adres, bo tylko od niego WWW przyjmuje adres klienta podany przez Cloudflare. API ani bazy tu nie ma.
+      edge: { ipv4_address: "${FILMODEX_EDGE_PREFIX:-172.30.92}.250" }
+    depends_on:
+      web: { condition: service_healthy }
+
+networks:
+  # Bez wyjścia do Internetu i bez publikowanych portów.
+  data: { internal: true }
+  # Jedyna sieć z wyjściem do Internetu, która działa zawsze. Jest w niej tylko worker.
+  outbound:
+  # API wychodzi do Internetu tylko dla logowania przez Google, po wpisaniu FILMODEX_API_OFFLINE=false w .env.
+  google: { internal: "${FILMODEX_API_OFFLINE:-true}" }
+  # Tylko dla cloudflared, gdy tunel jest włączony.
+  tunnel:
+  # Tylko po to, żeby port portalu działał na tym komputerze. Bez tłumaczenia adresów WWW nie wyjdzie do Internetu.
+  published:
+    driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
+  front:
+    internal: true
+    ipam:
+      config: [{ subnet: "${FILMODEX_FRONT_PREFIX:-172.30.89}.0/24" }]
+  edge:
+    internal: true
+    ipam:
+      config: [{ subnet: "${FILMODEX_EDGE_PREFIX:-172.30.92}.0/24" }]
+
+volumes:
+  db-data:
+
+secrets:
+  db_superuser: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_superuser" }
+  db_migrator: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_migrator" }
+  db_identity: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_identity" }
+  db_catalog: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_catalog" }
+  db_availability: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_availability" }
+  db_user_data: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_user_data" }
+  db_search: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_search" }
+  db_secrets_api: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_secrets_api" }
+  db_secrets_worker: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_secrets_worker" }
+  setup_code: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/setup_code" }
+  api_encryption_keys: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/api_encryption_keys" }
+  worker_encryption_key: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/worker_encryption_key" }
+  test_admin: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/test_admin" }
+  db_backup: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_backup" }
+  tunnel_token: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/tunnel_token" }

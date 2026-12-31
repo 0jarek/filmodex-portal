@@ -1,0 +1,39 @@
+name: Release
+
+# Builds and publishes the images after a version tag, for example v0.10.0-beta.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - { name: api, file: docker/dotnet.Dockerfile, target: --target api }
+          - { name: worker, file: docker/dotnet.Dockerfile, target: --target worker }
+          - { name: migrations, file: docker/dotnet.Dockerfile, target: --target migrations }
+          - { name: backup, file: docker/dotnet.Dockerfile, target: --target backup }
+          - { name: web, file: docker/web.Dockerfile, target: '' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag must match the version in the footer
+        run: grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" web/src/version.json
+      - name: Build and push
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f ${{ matrix.file }} ${{ matrix.target }} -t "$IMAGE:${GITHUB_REF_NAME#v}" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.version="${GITHUB_REF_NAME#v}" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.licenses=AGPL-3.0-only .
+          docker push "$IMAGE:${GITHUB_REF_NAME#v}"

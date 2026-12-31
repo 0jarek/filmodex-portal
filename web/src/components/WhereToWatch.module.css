@@ -1,0 +1,111 @@
+.where {
+  --color-text: var(--color-where-text);
+  --color-muted: var(--color-where-muted);
+  --color-accent: var(--color-where-accent);
+
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-where);
+  color: var(--color-where-text);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  /* Przyciski i obrysy w wierszu mają kolor jego tekstu, bo tło wiersza bywa inne niż strony. */
+  --color-accent: var(--color-row-text);
+
+  display: grid;
+  grid-template-columns: var(--width-quality) minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-large);
+  background: var(--color-row);
+  color: var(--color-row-text);
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  min-height: var(--size-control);
+  padding: var(--space-1);
+  border: 2px solid currentcolor;
+  border-radius: min(var(--radius-large), var(--space-3));
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  list-style: none;
+}
+
+/* Własny serwis poznaje się po podpisie i ramce, a nie po samym kolorze. */
+.services [data-own] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid currentcolor;
+  border-radius: min(var(--radius-control), var(--space-3));
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-large);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.small {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.where h4 {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .where {
+    padding: var(--space-3);
+  }
+
+  .row {
+    grid-template-columns: minmax(var(--width-channels), max-content) minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+
+  .row:has(> .kind) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kind {
+    justify-self: start;
+    min-height: 0;
+    padding: 0 var(--space-2);
+  }
+}

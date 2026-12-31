@@ -1,0 +1,44 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0 var(--space-4);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.seasons legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.open {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.small {
+  max-width: 48rem;
+}
+
+.open li {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border-inline-start: 0.25rem solid var(--color-accent);
+}

@@ -1,0 +1,299 @@
+/* Kolory taśmy i sceny podaje skórka w zmiennych --rate-*. */
+.block {
+  --walker: 4rem;
+
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 34rem;
+  padding: var(--space-3) var(--space-4);
+  scroll-margin-block: 6rem;
+  border: 1px solid var(--rate-border);
+  border-radius: var(--radius-large);
+  background: var(--rate-stage);
+  color: var(--rate-text);
+}
+
+.block[data-asking] {
+  outline: var(--size-outline) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.top h3 {
+  margin: 0;
+  font-size: var(--text-large);
+}
+
+/* Stała wysokość: taśma nie skacze, gdy pojawia się liczba i mina. */
+.stage {
+  display: grid;
+  grid-template-rows: var(--rate-number) var(--walker);
+}
+
+.read {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: var(--text-large);
+  font-weight: 600;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+  transition: transform 0.16s ease-out;
+}
+
+.read b {
+  font-size: var(--rate-number);
+  font-stretch: var(--stretch-heading);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.stage[data-touching] .read {
+  transform: scale(1.12);
+}
+
+.pop {
+  animation: pop 0.28s ease-out;
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+.invite {
+  display: grid;
+  grid-row: 1 / -1;
+  align-content: center;
+}
+
+.invite b {
+  font-size: var(--text-large);
+  font-weight: 600;
+}
+
+.invite span {
+  color: var(--rate-muted);
+  font-size: var(--text-small);
+}
+
+/* Koniec dymku wskazuje kadr, więc im dalej w prawo, tym mniej dymek jest przesunięty. */
+.walker {
+  width: var(--walker);
+  height: var(--walker);
+  margin-left: calc((var(--at) - 0.5) * 10%);
+  transform: translateX(calc(-50% + (5.5 - var(--at)) * 0.22rem));
+  transition:
+    margin-left 0.16s ease-out,
+    transform 0.16s ease-out;
+}
+
+.stage[data-value='1'] {
+  --at: 1;
+}
+
+.stage[data-value='2'] {
+  --at: 2;
+}
+
+.stage[data-value='3'] {
+  --at: 3;
+}
+
+.stage[data-value='4'] {
+  --at: 4;
+}
+
+.stage[data-value='5'] {
+  --at: 5;
+}
+
+.stage[data-value='6'] {
+  --at: 6;
+}
+
+.stage[data-value='7'] {
+  --at: 7;
+}
+
+.stage[data-value='8'] {
+  --at: 8;
+}
+
+.stage[data-value='9'] {
+  --at: 9;
+}
+
+.stage[data-value='10'] {
+  --at: 10;
+}
+
+/* pan-y: ruch w pionie przewija stronę i nie ocenia. */
+.scale {
+  --frame: 2.75rem;
+  --edge: 0.85rem;
+
+  display: block;
+  border-radius: var(--radius-small);
+  outline-offset: 4px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.strip {
+  --hole: repeating-linear-gradient(90deg, transparent 0 0.35rem, var(--rate-hole) 0.35rem 0.8rem, transparent 0.8rem 1.15rem);
+  --hole-gap: calc((var(--edge) - 0.3rem) / 2);
+
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  padding: var(--edge) 3px;
+  border-radius: var(--radius-small);
+  background:
+    var(--hole) 0 var(--hole-gap) / 100% 0.3rem no-repeat,
+    var(--hole) 0 calc(100% - var(--hole-gap)) / 100% 0.3rem no-repeat,
+    var(--rate-film);
+}
+
+.strip > span {
+  display: grid;
+  place-items: center;
+  height: var(--frame);
+  border-radius: 2px;
+  background: var(--rate-off);
+  color: var(--rate-on-off);
+  font-weight: 600;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+
+.strip [data-on] {
+  background: var(--rate-lit);
+  color: var(--rate-on-lit);
+}
+
+.strip [data-here] {
+  box-shadow: 0 0 1rem var(--rate-lit);
+  font-size: var(--text-large);
+  font-weight: 900;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+  min-height: var(--size-control);
+  font-size: var(--text-small);
+}
+
+.said {
+  flex: 1;
+  min-width: min-content;
+}
+
+.foot button,
+.low button {
+  min-height: var(--size-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.note {
+  color: var(--rate-muted);
+}
+
+.failed {
+  font-weight: 700;
+}
+
+/* Na liście: napis, przyciski i niższa taśma. Dłuższy komunikat idzie pod taśmę, żeby jej nie przesunąć. */
+.low {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: center;
+  width: 100%;
+  max-width: 30rem;
+  font-size: var(--text-small);
+}
+
+.low .note {
+  color: var(--color-muted);
+}
+
+.low .scale {
+  --frame: 1.9rem;
+  --edge: 0.6rem;
+
+  flex: 0 0 100%;
+}
+
+.low[data-said='below'] [role='status'] {
+  order: 1;
+  flex: 0 0 100%;
+}
+
+.line {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--size-control);
+  white-space: nowrap;
+}
+
+.line svg {
+  flex: none;
+  width: 1.75rem;
+}
+
+.line b {
+  font-size: var(--text-large);
+}
+
+@media (max-width: 47.5rem) {
+  .block {
+    --walker: 3.25rem;
+
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+
+  .stage {
+    grid-template-rows: 2.75rem var(--walker);
+  }
+
+  .read b {
+    font-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .read,
+  .pop,
+  .walker,
+  .strip > span {
+    animation: none;
+    transition: none;
+  }
+}

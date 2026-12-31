@@ -1,0 +1,26 @@
+.small {
+  min-width: var(--size-control);
+  padding-inline: var(--space-2);
+  font-weight: 700;
+}
+
+.lists {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lists > li {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+/* Na wąskim kafelku nie ma na niego miejsca obok „Chcę obejrzeć”. Zostaje przycisk na stronie tytułu. */
+@media (max-width: 30rem) {
+  .small {
+    display: none;
+  }
+}

@@ -1,0 +1,26 @@
+.welcome {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  font-size: var(--text-large);
+  font-weight: var(--weight-heading);
+  text-align: center;
+}
+
+.logo {
+  width: var(--width-mark);
+}
+
+.screen {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  width: 100%;
+  max-width: var(--width-form);
+  margin: 0 auto;
+}
+
+.screen > :first-child {
+  justify-items: stretch;
+  width: 100%;
+}

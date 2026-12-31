@@ -1,0 +1,67 @@
+.why {
+  font-weight: 700;
+}
+
+.files,
+.seasons {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: min(var(--radius-large), var(--space-3));
+}
+
+.file p {
+  margin: 0;
+}
+
+/* Kreskowana ramka tylko pomaga, bo rola pliku jest też napisana. */
+.extra {
+  border-style: dashed;
+}
+
+.seasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.episodes {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.episodes[hidden] {
+  display: none;
+}
+
+.episodes section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.episodes h5 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+@media (max-width: 40rem) {
+  .file {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    justify-items: start;
+    padding: var(--space-2);
+  }
+}

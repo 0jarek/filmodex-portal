@@ -1,0 +1,148 @@
+# Fraza => filtry i słowa, które portal ma z niej odczytać. Rok w testach to 2026.
+# text: słowa do szukania, title: fragment uznany za tytuł, ignored: pominięte, corrected: poprawiona literówka.
+# --- przykład z polecenia i proste frazy
+komedia francuska 2026 po polsku 4k => genre=comedy country=FR from=2026 to=2026 language=pol resolution=4K
+French comedy 2026 in Polish 4k => genre=comedy country=FR from=2026 to=2026 language=pol resolution=4K
+horror => genre=horror
+horrory => genre=horror
+filmy z Francji => type=movie country=FR ignored=z
+francuskie filmy => type=movie country=FR
+movies from France => type=movie country=FR ignored=from
+polskie seriale kryminalne => type=series country=PL genre=crime
+Polish crime series => type=series country=PL genre=crime
+seriale i filmy dokumentalne => type=all genre=documentary ignored=i
+science fiction => genre=science_fiction
+sci-fi z lat 80. => genre=science_fiction from=1980 to=1989 ignored=z
+# --- kilka wartości i wykluczenia
+polskie i francuskie => country=PL,FR
+filmy polskie, czeskie lub duńskie => type=movie country=PL,CZ,DK
+polsko-francuski dramat => country=PL,FR genre=drama
+komedia romantyczna => genre=comedy,romance genreMode=all
+komedie i horrory => genre=comedy,horror
+comedies or thrillers => genre=comedy,thriller
+komedia bez horrorów => genre=comedy noGenre=horror
+bez horrorów i dramatów => noGenre=horror,drama
+without horror or war => noGenre=horror,war
+American movies, no westerns => country=US type=movie noGenre=western
+filmy nie z USA => type=movie noCountry=US
+thriller except French => genre=thriller noCountry=FR
+# --- lata
+z lat 90. => from=1990 to=1999 ignored=z
+lata dziewięćdziesiąte => from=1990 to=1999
+filmy z lat osiemdziesiątych => type=movie from=1980 to=1989 ignored=z
+80s action movies => from=1980 to=1989 genre=action type=movie
+the nineties => from=1990 to=1999
+po 2010 => from=2011
+od 2010 => from=2010
+przed 2000 rokiem => to=1999
+after 2010 => from=2011
+1999-2005 => from=1999 to=2005
+1999 – 2005 => from=1999 to=2005
+od 1999 do 2005 => from=1999 to=2005
+between 1999 and 2005 => from=1999 to=2005
+między 1999 a 2005 rokiem => from=1999 to=2005
+filmy z tego roku => type=movie from=2026 to=2026
+dramaty 2019 i 2020 => genre=drama from=2019 to=2020 ignored=i
+# --- czas i ocena
+do 100 minut => runtime=100
+komedia do 1,5 godziny => genre=comedy runtime=90
+under 90 min => runtime=90
+krótsze niż 2h => runtime=120
+dłuższe niż 120 minut => runtimeFrom=120
+powyżej 7 => rating=7
+ocena powyżej 7,5 => rating=7.5
+thriller 8/10 => genre=thriller rating=8
+horror 7+ => genre=horror rating=7
+rated above 8 => rating=8
+# --- języki, jakość, dostępność, VOD
+z polskimi napisami => subtitles=pol ignored=z
+polski dubbing => audio=pol
+z lektorem => audio=pol ignored=z
+napisy po angielsku => subtitles=eng
+with French subtitles => subtitles=fra ignored=with
+po polsku i angielsku => language=pol,eng
+po polsku i francuskie komedie => language=pol country=FR genre=comedy ignored=i
+full hd hdr => resolution=1080p hdr=true
+dostępne u mnie => available=true
+komedia na Netflixie => genre=comedy service=Netflix ignored=na
+seriale na Prime Video => type=series service=Amazon_Prime_Video ignored=na
+horror na vod => genre=horror vod=true
+nowe seriale => type=series sort=added
+najlepsze filmy => type=movie sort=rating
+zakończone seriale => type=series state=ended
+zapowiedzi => announcements=true
+# --- przykłady z instrukcji
+komedia francuska po 2010 => genre=comedy country=FR from=2011
+horror 4k po polsku => genre=horror resolution=4K language=pol
+polskie i czeskie seriale bez kryminałów => country=PL,CZ type=series noGenre=crime
+thriller z lat 90. powyżej 7 => genre=thriller from=1990 to=1999 rating=7 ignored=z
+komedia do 100 minut na Netflixie => genre=comedy runtime=100 service=Netflix ignored=na
+filmy Nolana => type=movie text=Nolana
+French comedy after 2010 => genre=comedy country=FR from=2011
+horror 4k in Polish => genre=horror resolution=4K language=pol
+Polish and Czech series without crime => country=PL,CZ type=series noGenre=crime
+90s thriller above 7 => genre=thriller from=1990 to=1999 rating=7
+comedy under 100 minutes on Netflix => genre=comedy runtime=100 service=Netflix ignored=on
+new series => type=series sort=added
+Nolan movies => type=movie text=Nolan
+do 7 => text=do_7
+# --- literówki i zapis
+komedja => genre=comedy corrected=komedja
+hororr francuzki => genre=horror country=FR corrected=hororr,francuzki
+KOMEDIA FRANCUSKA!!! => genre=comedy country=FR
+komedia    francuska => genre=comedy country=FR
+romantyczna komedya hiszpanska => genre=romance,comedy genreMode=all country=ES corrected=komedya
+# --- reszta słów
+film o kosmosie => type=movie text=kosmosie ignored=o
+filmy Nolana po 2010 => type=movie from=2011 text=Nolana
+filmy z Bradem Pittem => type=movie text=Bradem_Pittem ignored=z
+komedia o rozwodzie w Paryżu => genre=comedy text=rozwodzie_w_Paryżu ignored=o
+Agnieszka Holland => text=Agnieszka_Holland
+# --- tytuły podobne do filtrów (są w katalogu: patrz test)
+Francuski łącznik => title=Francuski_łącznik text=Francuski_łącznik
+francuski łącznik 4k po polsku => title=francuski_łącznik text=francuski_łącznik resolution=4K language=pol
+1917 => title=1917 text=1917
+1917 po polsku => title=1917 text=1917 language=pol
+komedia 1917 => genre=comedy from=1917 to=1917
+filmy z 1917 => title=1917 text=1917 type=movie ignored=z
+Horror => title=Horror text=Horror titles=Horror
+Blade Runner 2049 => title=Blade_Runner_2049 text=Blade_Runner_2049
+blade runner 1982 => text=blade_runner from=1982 to=1982
+American Psycho => title=American_Psycho text=American_Psycho
+amerykański psych => title=amerykański_psych text=amerykański_psych
+Wojna polsko-ruska => title=Wojna_polsko-ruska text=Wojna_polsko-ruska
+Nowe szaty króla => text=Nowe_szaty_króla
+American Horror Story => title=American_Horror_Story text=American_Horror_Story
+America Ferrera => text=America_Ferrera
+"francuski" => text="francuski"
+# --- trudne znaki
+% => text=%
+M*A*S*H 4k => text=M*A*S*H resolution=4K
+C:\"; DROP TABLE => text=C:\";_DROP_TABLE
+tt0137523 => text=tt0137523
+o => text=o
+😀 komedia => genre=comedy
+# --- własna historia i ulubione
+nieobejrzane komedie => history=unwatched genre=comedy
+komedie, których jeszcze nie widziałem => genre=comedy history=unwatched
+nie obejrzane polskie filmy => history=unwatched country=PL type=movie
+obejrzane seriale => history=watched type=series
+zaczęte seriale => history=progress type=series
+filmy w trakcie oglądania => type=movie history=progress
+moje ulubione horrory => favorites=true genre=horror
+horrory w moich subskrypcjach => subscribed=true genre=horror
+komedie z moich platform => subscribed=true genre=comedy
+thrillery które mogę obejrzeć => watchable=true genre=thriller
+comedies on my services => subscribed=true genre=comedy
+horror movies i can watch => watchable=true genre=horror type=movie
+unwatched comedies => history=unwatched genre=comedy
+movies I haven't seen => type=movie history=unwatched
+my favourite thrillers => favorites=true genre=thriller
+# --- na podstawie czego
+adaptacje Dickensa => basedOn=Dickensa
+na podstawie Opowieści wigilijnej => basedOn=Opowieści_wigilijnej
+filmy na podstawie książki Opowieść wigilijna po polsku => type=movie basedOn=Opowieść_wigilijna language=pol
+ekranizacje Stephena Kinga 4k => basedOn=Stephena_Kinga resolution=4K
+adaptations of Dickens on Netflix => basedOn=Dickens ignored=on service=Netflix
+movies based on the novel Dracula => type=movie basedOn=Dracula
+na podstawie 1984 => basedOn=1984

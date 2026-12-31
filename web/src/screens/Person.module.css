@@ -1,0 +1,14 @@
+.story {
+  max-width: var(--width-text);
+}
+
+.story summary {
+  align-content: center;
+  min-height: var(--size-control);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.story p {
+  white-space: pre-line;
+}

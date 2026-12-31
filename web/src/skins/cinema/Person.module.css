@@ -1,0 +1,57 @@
+.star {
+  display: grid;
+  grid-template-columns: minmax(0, var(--width-poster)) minmax(0, 1fr);
+  gap: var(--space-wide);
+  align-items: end;
+}
+
+.photo {
+  position: relative;
+}
+
+/* Poświata reflektora za portretem. */
+.photo::before {
+  position: absolute;
+  z-index: -1;
+  inset: -18%;
+  background: radial-gradient(closest-side, var(--color-accent), transparent);
+  opacity: 0.35;
+  content: '';
+}
+
+.text {
+  position: relative; /* Nad cieniem zdjęcia. */
+  display: grid;
+  gap: var(--space-3);
+  max-width: 44rem;
+}
+
+.text h2 {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.films {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--width-tile), 1fr));
+  gap: var(--space-6) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 47.5rem) {
+  .star {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photo {
+    max-width: 14rem;
+  }
+}

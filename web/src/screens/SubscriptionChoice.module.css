@@ -1,0 +1,28 @@
+.services {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.services legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.services small {
+  display: block;
+  color: var(--color-muted);
+}
+
+.status:empty {
+  display: none;
+}

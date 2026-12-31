@@ -1,0 +1,47 @@
+.screen {
+  display: grid;
+  grid-column: full;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  margin-bottom: calc(-1 * var(--space-6));
+}
+
+/* Styka się z nagłówkiem portalu tylko wtedy, gdy nie ma nad nim komunikatu. */
+.screen:first-child {
+  margin-top: calc(-1 * var(--space-6));
+}
+
+.picture {
+  padding: var(--space-wide);
+  background: var(--color-picture);
+}
+
+.picture > * {
+  background: var(--color-surface);
+}
+
+.text {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-wide);
+}
+
+.text h2 {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+}
+
+@media (max-width: 47.5rem) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .picture > * {
+    max-width: 15rem;
+    margin: auto;
+  }
+
+  .text {
+    padding-inline: var(--gutter);
+  }
+}

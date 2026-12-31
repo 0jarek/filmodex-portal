@@ -1,0 +1,60 @@
+/* Każdy znak ma tę samą wysokość. Szerszy jest tylko obrazek, który sam jest napisem, np. logo TMDB. */
+.sign {
+  display: inline-block;
+  flex: none;
+  width: auto;
+  height: var(--size-sign, 1.5rem);
+  max-width: calc(2.4 * var(--size-sign, 1.5rem));
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+span.sign {
+  width: var(--size-sign, 1.5rem);
+  border-radius: 22%;
+  color: var(--color-on-server);
+}
+
+.sign svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6%;
+}
+
+/* Wgrany obrazek może mieć przezroczyste tło i ciemny napis, więc zawsze leży na białym. */
+.own {
+  border-radius: var(--radius-small);
+  background: var(--color-logo);
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: center;
+  --size-sign: 1.25rem;
+}
+
+.score b {
+  flex: none;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kolumna: znaki, oceny i nazwy zaczynają się w tych samych miejscach. */
+.even {
+  flex-wrap: nowrap;
+}
+
+.even b {
+  min-width: 3.5em;
+}
+
+/* W kolumnie teksty zaczynają się w jednej linii, także obok szerokiego logo. */
+.slot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(2.4 * var(--size-sign, 1.5rem));
+}

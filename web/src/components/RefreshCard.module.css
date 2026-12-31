@@ -1,0 +1,14 @@
+.details[open] {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.details summary {
+  min-height: var(--size-control);
+  align-content: center;
+  cursor: pointer;
+}
+
+.details h3 {
+  display: inline;
+}

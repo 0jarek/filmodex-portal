@@ -1,0 +1,12 @@
+.item {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.item h4,
+.item p {
+  margin: 0;
+}

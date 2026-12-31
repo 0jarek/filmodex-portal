@@ -1,0 +1,89 @@
+.scene {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  align-content: center;
+  padding: var(--space-wide) var(--gutter);
+  overflow: hidden;
+  background: var(--color-band);
+  isolation: isolate;
+}
+
+/* Tekst ma leżeć na białym plakacie, a nie wprost na kolorowym pasie. */
+.scene > :not(.back) {
+  position: relative;
+  width: min(100%, calc(var(--width-form) + 2 * var(--space-4)));
+  margin-inline: auto;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.scene > .back + * {
+  background: var(--color-placeholder);
+}
+
+.scene > .back + * a {
+  color: inherit;
+}
+
+.back {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.back > * {
+  position: absolute;
+  animation: stick 0.5s ease-out both;
+}
+
+.back span {
+  width: clamp(8rem, 22vw, 19rem);
+  aspect-ratio: 2 / 3;
+}
+
+.back span:nth-child(1) {
+  top: 6%;
+  left: 4%;
+  background: var(--color-placeholder);
+  rotate: -7deg;
+}
+
+.back span:nth-child(2) {
+  right: 6%;
+  bottom: 4%;
+  background: var(--color-accent);
+  rotate: 6deg;
+  animation-delay: 0.1s;
+}
+
+.back span:nth-child(3) {
+  bottom: -14%;
+  left: 16%;
+  background: var(--color-text);
+  rotate: 4deg;
+  animation-delay: 0.2s;
+}
+
+.back svg {
+  top: 4%;
+  right: 3%;
+  width: clamp(9rem, 30vw, 27rem);
+  color: var(--color-surface);
+  rotate: 9deg;
+  animation-delay: 0.15s;
+}
+
+@media (max-width: 47.5rem) {
+  .back {
+    opacity: 0.5;
+  }
+}
+
+@keyframes stick {
+  from {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}

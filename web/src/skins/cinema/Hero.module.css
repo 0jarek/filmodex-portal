@@ -1,0 +1,63 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  grid-column: full;
+  padding: var(--space-wide) var(--gutter);
+  overflow: hidden;
+}
+
+.hero:first-child {
+  margin-top: calc(-1 * var(--space-6));
+}
+
+/* Mocno przyciemnione, żeby tekst był czytelny także na białej okładce. */
+.back {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-wide));
+  width: calc(100% + 2 * var(--space-wide));
+  height: calc(100% + 2 * var(--space-wide));
+  object-fit: cover;
+  filter: blur(38px) saturate(1.2) brightness(0.25);
+}
+
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent 40%, var(--color-page));
+  content: '';
+}
+
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, var(--width-poster)) minmax(0, 1fr);
+  gap: var(--space-wide);
+  align-items: start;
+  max-width: var(--width-page);
+  margin: auto;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.text > * {
+  max-width: 44rem;
+}
+
+.text h2 {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+}
+
+@media (max-width: 47.5rem) {
+  .inside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover {
+    max-width: 12.5rem;
+  }
+}

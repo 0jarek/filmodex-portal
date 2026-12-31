@@ -1,0 +1,13 @@
+.error {
+  color: var(--color-danger);
+}
+
+.warning {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-large);
+  background: var(--color-warning);
+}
+
+.warning a {
+  color: inherit;
+}

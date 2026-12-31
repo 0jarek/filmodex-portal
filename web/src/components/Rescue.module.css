@@ -1,0 +1,50 @@
+.remove,
+.similar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.similar {
+  width: 100%;
+}
+
+.similar a {
+  --radius-cover: var(--space-1);
+
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-control);
+  padding: var(--space-2);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.similar a:hover b {
+  text-decoration: underline;
+}
+
+.similar b {
+  display: block;
+}
+
+.ask {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.ask a {
+  justify-self: center;
+}

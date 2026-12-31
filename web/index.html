@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title></title>
+    <link rel="icon" type="image/svg+xml" href="/src/assets/icon.svg?no-inline" />
+    <link rel="apple-touch-icon" href="/src/assets/pwa/icon-ios-180.png?no-inline" />
+    <!-- Kolor paska systemowego i język manifestu ustawia src/pwa.ts. Numer wersji wstawia budowanie. -->
+    <meta name="theme-color" content="#2a0a16" />
+    <meta name="apple-mobile-web-app-title" content="Filmodex" />
+    <meta name="build" content="__BUILD__" data-service-worker="__SERVICE_WORKER__" />
+    <!-- Ustawia skórkę przed pierwszym rysowaniem strony. Osobny plik, bo CSP nie dopuszcza skryptów w HTML. -->
+    <script src="/api/skin.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.ready {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.medium {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--text-large);
+}
+
+.large {
+  width: 6rem;
+  height: 6rem;
+  font-size: calc(var(--text-title) * 1.5);
+}
+
+.avatar img,
+.avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Litera ze stylu, a nie z tekstu, żeby nie trafiała do kopiowanych nazw. */
+.avatar [data-letter]::before {
+  content: attr(data-letter);
+}
+
+.faces {
+  display: inline-flex;
+  gap: var(--space-1);
+  vertical-align: middle;
+}
+
+.faces:empty {
+  display: none;
+}

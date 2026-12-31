@@ -1,0 +1,11 @@
+.progress {
+  display: grid;
+  gap: var(--space-1);
+  width: min(100%, var(--width-form));
+}
+
+.progress progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--color-accent);
+}

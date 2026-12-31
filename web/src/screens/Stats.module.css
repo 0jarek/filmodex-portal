@@ -1,0 +1,64 @@
+.known {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tiles > div {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.tiles dt {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.tiles dd {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tiles b {
+  font-size: var(--text-large);
+  line-height: 1.2;
+}
+
+@media (max-width: 47.5rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .tiles > div {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .tiles > .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ratings {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}

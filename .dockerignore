@@ -1,0 +1,10 @@
+**
+!src
+!web
+!docker
+!global.json
+!Directory.*.props
+**/bin
+**/obj
+**/node_modules
+**/dist

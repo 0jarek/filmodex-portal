@@ -1,0 +1,120 @@
+.frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+
+.strip {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: var(--width-strip);
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: min(var(--radius-large), var(--space-2));
+  background: var(--color-row);
+  color: var(--color-row-text);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: var(--width-mark);
+  padding: var(--space-2);
+  font-size: var(--text-quality);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.server {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  padding: var(--space-2);
+  font-size: var(--text-small);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.server small {
+  display: block;
+  font-size: var(--text-tiny);
+}
+
+/* Kafelek w wierszu: węższe boki, żeby długie słowo nie traciło ostatniej litery. */
+@container (max-width: 12rem) {
+  .mark,
+  .server {
+    padding-inline: var(--space-1);
+  }
+}
+
+/* Wąska kolumna, zwykle telefon: mniejsze odstępy, żeby nazwa serwera nie łamała się co kilka liter. */
+@container (max-width: 11rem) {
+  .mark {
+    min-width: 3.25rem;
+    padding: var(--space-1);
+    font-size: var(--text-base);
+  }
+
+  .server {
+    padding: var(--space-1);
+    font-size: var(--text-tiny);
+    hyphens: auto;
+  }
+}
+
+.small {
+  min-width: var(--width-episode);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.block {
+  white-space: nowrap;
+  display: grid;
+  place-content: center;
+  min-height: var(--size-quality);
+  padding: var(--space-1);
+  border-radius: min(var(--radius-large), var(--space-3));
+  font-size: var(--text-quality-large);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.block small {
+  font-size: var(--text-tiny);
+  font-weight: 600;
+}
+
+.q4k {
+  background: var(--color-4k);
+  color: var(--color-on-4k);
+}
+
+.q1440p {
+  background: var(--color-1440p);
+  color: var(--color-on-quality);
+}
+
+.q1080p {
+  background: var(--color-1080p);
+  color: var(--color-on-quality);
+}
+
+.q720p {
+  background: var(--color-720p);
+  color: var(--color-on-quality);
+}
+
+.other {
+  background: var(--color-other-quality);
+  color: var(--color-on-quality);
+}

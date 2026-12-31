@@ -1,0 +1,53 @@
+/* Kolory ikony portalu. Skórki tu nie ma, bo jej wybór zna tylko API. */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  place-items: center;
+  background: #2a0a16;
+  color: #fff;
+  font: 1rem / 1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 26rem;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  text-align: center;
+}
+
+h1 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0 0 1.5rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #ff8f7a;
+  color: #2a0a16;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+html[lang='pl'] span[lang='en'],
+html[lang='en'] span[lang='pl'] {
+  display: none;
+}

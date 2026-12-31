@@ -1,0 +1,80 @@
+.phone {
+  display: none;
+}
+
+.wide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.wide h4 {
+  margin: 0 0 var(--space-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chips button {
+  min-height: var(--size-control);
+  padding: var(--space-1) var(--space-4);
+  border: 2px solid currentcolor;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.chips b {
+  margin-inline-start: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.found p {
+  margin: 0;
+}
+
+.found .sentence {
+  font-size: var(--text-large);
+  font-weight: 700;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-4);
+  border-block: 1px solid var(--color-border);
+}
+
+.view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  align-items: end;
+}
+
+@media (max-width: 40rem) {
+  .phone {
+    display: block;
+  }
+
+  .wide {
+    display: none;
+  }
+}
+
+.view > a {
+  align-self: end;
+  padding-block: var(--space-2);
+}

@@ -1,0 +1,26 @@
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 16.25rem) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.text h2 {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+}
+
+@media (max-width: 47.5rem) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover {
+    max-width: 12.5rem;
+  }
+}

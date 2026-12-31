@@ -1,0 +1,40 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  grid-column: full;
+  padding: var(--space-wide) var(--gutter);
+  overflow: hidden;
+}
+
+.stage:first-child {
+  margin-top: calc(-1 * var(--space-6));
+}
+
+/* Mocno przyciemniona, żeby tekst był czytelny także na białych okładkach. */
+.wall {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-wide));
+  display: flex;
+  filter: blur(22px) saturate(1.2) brightness(0.25);
+}
+
+.wall img {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stage::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent 40%, var(--color-page));
+  content: '';
+}
+
+.inside {
+  max-width: var(--width-page);
+  margin: auto;
+}

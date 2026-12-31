@@ -1,0 +1,92 @@
+* {
+  box-sizing: border-box;
+}
+
+/* Paski przewijania w kolorach skórki. Mają być widoczne, bo mówią, że jest coś dalej. */
+html {
+  scrollbar-color: var(--color-muted) var(--color-page);
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: var(--text-base) / 1.5 var(--font);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: var(--weight-heading);
+}
+
+h1,
+h2 {
+  font-stretch: var(--stretch-heading);
+}
+
+h2 {
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: var(--text-large);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+/* Własne pole wyboru: puste przeglądarkowe w ciemnych skórkach jest szare i wygląda jak wyłączone. */
+input[type='checkbox'] {
+  display: grid;
+  place-content: center;
+  margin: 0;
+  border: 2px solid currentcolor;
+  border-radius: 0.25rem;
+  background: none;
+  color: inherit;
+  appearance: none;
+}
+
+/* Znak z krawędzi, a nie z tła, bo tła znikają w trybie dużego kontrastu. */
+input[type='checkbox']:checked::before {
+  width: 0.35rem;
+  height: 0.7rem;
+  margin-top: -0.15rem;
+  border: solid currentcolor;
+  border-width: 0 0.2rem 0.2rem 0;
+  rotate: 45deg;
+  content: '';
+}
+
+input[type='checkbox']:checked {
+  color: var(--color-accent);
+}
+
+input[type='checkbox']:disabled {
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: var(--size-outline) solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

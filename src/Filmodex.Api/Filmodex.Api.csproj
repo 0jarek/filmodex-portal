@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Fido2" />
+    <PackageReference Include="HtmlSanitizer" />
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
+    <!-- Fido2 bierze starszą wersję, która nie zgadza się z libsodium z Sodium.Core. -->
+    <PackageReference Include="NSec.Cryptography" />
+    <PackageReference Include="Sodium.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Search/slowa.*.json" LogicalName="%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Filmodex.Data/Filmodex.Data.csproj" />
+    <ProjectReference Include="../Filmodex.Images/Filmodex.Images.csproj" />
+  </ItemGroup>
+</Project>

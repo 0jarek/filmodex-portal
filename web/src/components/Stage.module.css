@@ -1,0 +1,6 @@
+.stage {
+  display: grid;
+  grid-column: full;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: calc(-1 * var(--space-6));
+}

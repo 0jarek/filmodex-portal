@@ -1,0 +1,38 @@
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.now > div {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ready button {
+  display: grid;
+  padding: var(--space-1);
+  border: var(--size-outline) solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.ready button:hover {
+  border-color: var(--color-border);
+}
+
+.ready button[aria-pressed='true'] {
+  border-color: var(--color-text);
+}

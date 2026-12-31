@@ -1,0 +1,90 @@
+.file {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  padding: var(--space-8) var(--space-wide);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0.375rem 0.375rem 0 -1px var(--color-surface), 0.375rem 0.375rem 0 0 var(--color-border);
+}
+
+/* Odbitki wystające zza karty. */
+.stills {
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  right: var(--space-8);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.stills img {
+  width: 3.5rem;
+  aspect-ratio: 2 / 3;
+  border: 0.25rem solid var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+  object-fit: cover;
+}
+
+.stills img:nth-child(odd) {
+  rotate: -4deg;
+}
+
+.stills img:nth-child(even) {
+  rotate: 3deg;
+}
+
+.photo {
+  position: relative;
+  padding: var(--space-2) var(--space-2) var(--space-8);
+  border: 1px solid var(--color-border);
+  background: var(--color-page);
+  rotate: -1.5deg;
+}
+
+/* Spinacz. */
+.photo::before {
+  position: absolute;
+  z-index: 1;
+  top: -1rem;
+  left: 1.5rem;
+  width: 1rem;
+  height: 3.25rem;
+  border: 3px solid var(--color-muted);
+  border-radius: 1rem;
+  content: '';
+}
+
+.record {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: 4.5rem;
+}
+
+.record h2 {
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--color-accent);
+  font-size: var(--text-hero);
+}
+
+@media (max-width: 47.5rem) {
+  .file {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-inline: var(--space-4);
+  }
+
+  .stills {
+    display: none;
+  }
+
+  .photo {
+    max-width: 14rem;
+  }
+
+  .record {
+    padding-top: 0;
+  }
+}

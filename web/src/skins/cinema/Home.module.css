@@ -1,0 +1,134 @@
+/* Obraz dochodzi do nagłówka, a dolną krawędź zasłania widownia. */
+.screen {
+  position: relative;
+  display: grid;
+  grid-column: full;
+  grid-template-columns: [full-start] minmax(0, 1fr) [full-end];
+}
+
+.screen:first-child {
+  margin-top: calc(-1 * var(--space-6));
+}
+
+.screen > :first-child {
+  margin-top: 0;
+  padding-bottom: calc(var(--space-wide) + 3rem);
+  animation: raise 0.8s ease-out both;
+}
+
+.screen > svg {
+  z-index: 0;
+  fill: var(--color-surface);
+}
+
+.fresh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.title:hover {
+  text-decoration: underline;
+}
+
+.overview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.section {
+  min-width: 0;
+  margin-top: var(--space-4);
+  animation: rise 0.6s ease-out both;
+}
+
+.section:nth-of-type(2) {
+  animation-delay: 0.1s;
+}
+
+.section:nth-of-type(n + 3) {
+  animation-delay: 0.2s;
+}
+
+.hint {
+  color: var(--color-muted);
+}
+
+.tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) 0;
+  list-style: none;
+}
+
+/* Bilet: okładka, linia odrywania i półokrągłe wycięcia. */
+.ticket {
+  --radius-cover: 0;
+  --shadow-cover: none;
+  --cut: 7.5rem;
+
+  display: grid;
+  grid-template-columns: var(--cut) minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.25s ease-out;
+  mask:
+    radial-gradient(circle at var(--cut) 0, transparent 0.625rem, var(--color-text) 0.6875rem) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--cut) 100%, transparent 0.625rem, var(--color-text) 0.6875rem) bottom / 100% 51% no-repeat;
+}
+
+.ticket:hover {
+  transform: translateY(-0.25rem);
+}
+
+.ticket:hover b {
+  text-decoration: underline;
+}
+
+.ticket > :first-child {
+  height: 100%;
+}
+
+.stub {
+  display: grid;
+  gap: var(--space-1);
+  align-content: center;
+  padding: var(--space-4);
+  border-inline-start: 2px dashed var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.stub > b {
+  font-size: var(--text-large);
+  line-height: 1.2;
+}
+
+@keyframes raise {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}

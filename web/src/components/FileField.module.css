@@ -1,0 +1,40 @@
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+
+.field small {
+  flex: 0 0 100%;
+  color: var(--color-muted);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  position: relative;
+  cursor: pointer;
+}
+
+/* Niewidoczne, ale na całym przycisku: działa też upuszczenie pliku. */
+.button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.button:has(:focus-visible) {
+  outline: var(--size-outline) solid currentcolor;
+  outline-offset: 2px;
+}
+
+.button:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}

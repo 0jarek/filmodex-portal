@@ -1,0 +1,65 @@
+.cover {
+  position: relative;
+}
+
+/* Pusta ramka na plakat, którego jeszcze nie ma. */
+.absent > :first-child {
+  border: 2px dashed currentcolor;
+  background: transparent;
+  box-shadow: none;
+}
+
+.absent svg {
+  opacity: 0.35;
+}
+
+.number {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-cover) 0;
+  background: var(--color-text);
+  color: var(--color-page);
+  font-size: var(--text-large);
+  font-weight: 700;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text > b {
+  font-size: var(--text-tile);
+  font-weight: var(--weight-tile);
+  font-stretch: var(--stretch-tile);
+  line-height: 1.2;
+}
+
+a:hover > .text > b {
+  text-decoration: underline;
+}
+
+.year {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--ask-inset, 0);
+}

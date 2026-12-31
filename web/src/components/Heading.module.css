@@ -1,0 +1,31 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+
+.heading > :first-child {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.person {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+/* Odstępy h4 ustala karta albo pozycja listy, a nie przeglądarka. */
+.heading h4 {
+  margin: 0;
+}
+
+.labelled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}

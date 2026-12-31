@@ -1,0 +1,10 @@
+/* Bez własnego tła, bo skórka może umieścić pasek na kolorowym pasie. */
+.bar {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-4);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-large);
+}

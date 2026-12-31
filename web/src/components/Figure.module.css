@@ -1,0 +1,11 @@
+.figure {
+  fill: color-mix(in srgb, var(--color-text) 42%, var(--color-placeholder));
+}
+
+.hair {
+  fill: color-mix(in srgb, var(--color-text) 62%, var(--color-placeholder));
+}
+
+.skin {
+  fill: color-mix(in srgb, var(--color-text) 26%, var(--color-placeholder));
+}

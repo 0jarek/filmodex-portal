@@ -1,0 +1,101 @@
+{
+  "//": "Słowa, które wyszukiwarka zamienia na filtry. Małe litery, bez polskich znaków. Gwiazdka to dowolna końcówka: „francusk*” pasuje do „francuska” i „francuskie”. Spacja łączy kilka słów. Po zmianie zbuduj portal od nowa.",
+  "speech": "pol",
+  "ignored": ["z", "ze", "w", "we", "na", "do", "o", "od", "i", "a", "u", "dla", "jakis", "jakies", "jakas", "cos", "ktory", "ktora", "ktore", "sa", "jest", "sie", "gdzie", "o czym", "produkcj*", "pokaz", "znajdz", "szukam", "chce", "obejrzec", "gatunk*", "kraj*", "rok", "roku", "jakosci", "wersj*", "jezyk*", "jezyku"],
+  "and": ["i", "oraz", "lub", "albo", "ani"],
+  "not": ["bez", "oprocz", "poza", "nie", "zadnych"],
+  "inLanguage": ["po", "w jezyku", "w wersji"],
+  "audio": ["dzwiek*", "dubbing*", "lektor*", "audio", "sciezk* dzwiekow*"],
+  "subtitles": ["napis*"],
+  "type": {
+    "movie": ["film", "filmy", "filmu", "filmow", "filmem", "filmie"],
+    "series": ["serial", "seriale", "serialu", "seriali", "serialow", "serialem"]
+  },
+  "genre": {
+    "action": ["akcj*", "sensacyjn*"],
+    "adventure": ["przygodow*"],
+    "animation": ["animacj*", "animowan*", "kreskow*", "bajk*"],
+    "biography": ["biograficzn*", "biografi*"],
+    "comedy": ["komedi*", "komediow*"],
+    "crime": ["kryminal*", "gangstersk*"],
+    "documentary": ["dokument", "dokumenty", "dokumentow", "dokumentaln*"],
+    "drama": ["dramat*"],
+    "family": ["familijn*", "rodzinn*", "dla dzieci", "dla calej rodziny"],
+    "fantasy": ["fantasy"],
+    "film_noir": ["noir", "czarny film"],
+    "history": ["historyczn*"],
+    "horror": ["horror*", "strasznych", "straszne"],
+    "music": ["muzyczn*"],
+    "musical": ["musical*"],
+    "mystery": ["zagadk*", "detektywistyczn*"],
+    "romance": ["romans*", "romantyczn*", "milosn*"],
+    "science_fiction": ["fantastyk* naukow*", "fantastycznonaukow*"],
+    "short": ["krotkometrazow*"],
+    "sport": ["sportow*"],
+    "thriller": ["dreszczowc*", "dreszczowiec"],
+    "war": ["wojenn*"],
+    "western": ["western*"]
+  },
+  "country": {
+    "AR": ["argentyn*"], "AT": ["austri*", "austriack*"], "AU": ["australi*", "australijsk*"], "BE": ["belgi*", "belgijsk*"],
+    "BR": ["brazyli*", "brazylijsk*"], "CA": ["kanad*", "kanadyjsk*"], "CH": ["szwajcar*"], "CL": ["chilijsk*"], "CN": ["chin", "chiny", "chinach", "chinsk*"],
+    "CSHH": ["czechoslowac*"], "CZ": ["czech", "czechy", "czechach", "czesk*"], "DE": ["niemcy", "niemiec", "niemczech", "niemieck*"],
+    "DK": ["dania", "danii", "dunsk*"], "EE": ["eston*"], "ES": ["hiszpani*", "hiszpansk*"], "FI": ["finlandi*", "finsk*"], "FR": ["francj*", "francusk*"],
+    "GB": ["wielk* brytani*", "brytyjsk*", "angli*", "angielsk*"], "GR": ["grecj*", "greck*"], "HK": ["hongkong*", "hong kong*"], "HR": ["chorwac*"],
+    "HU": ["wegry", "wegier", "wegrzech", "wegiersk*"], "IE": ["irlandi*", "irlandzk*"], "IL": ["izrael*"], "IN": ["indie", "indii", "indiach", "indyjsk*"],
+    "IR": ["iran*"], "IS": ["islandi*", "islandzk*"], "IT": ["wloch", "wlochy", "wloszech", "wlosk*"], "JP": ["japoni*", "japonsk*"],
+    "KR": ["korei", "korea", "koreansk*", "poludniowokoreansk*"], "LT": ["litw*", "litewsk*"], "LV": ["lotw*", "lotewsk*"], "MX": ["meksyk*"],
+    "NL": ["holandi*", "holendersk*", "niderland*"], "NO": ["norwegi*", "norwesk*"], "NZ": ["nowozelandzk*", "nowej zelandii"],
+    "PL": ["polska", "polski", "polskie", "polskich", "polskim", "polskimi", "polskiej", "polskiego", "polsce", "polsko"],
+    "PT": ["portugali*", "portugalsk*"], "RO": ["rumuni*", "rumunsk*"], "RS": ["serbi*", "serbsk*"], "RU": ["rosj*", "rosyjsk*"],
+    "SE": ["szwecj*", "szwedzk*"], "SK": ["slowac*"], "SUHH": ["zsrr", "radzieck*", "sowieck*"], "TH": ["tajlandi*", "tajsk*"], "TR": ["turcj*", "tureck*"],
+    "TW": ["tajwan*"], "UA": ["ukrain*"], "US": ["usa", "stany zjednoczone", "stanow zjednoczonych", "stanach zjednoczonych", "ameryk*", "hollywoodzk*"], "ZA": ["rpa"]
+  },
+  "language": {
+    "ara": ["arabsk*"], "ces": ["czesk*"], "dan": ["dunsk*"], "deu": ["niemieck*"], "ell": ["greck*"], "eng": ["angielsk*"], "fin": ["finsk*"], "fra": ["francusk*"],
+    "heb": ["hebrajsk*"], "hin": ["hindi", "hinduski*"], "hun": ["wegiersk*"], "isl": ["islandzk*"], "ita": ["wlosk*"], "jpn": ["japonsk*"], "kor": ["koreansk*"],
+    "nld": ["holendersk*", "niderlandzk*"], "nor": ["norwesk*"], "pol": ["polsk*", "pl"], "por": ["portugalsk*"], "ron": ["rumunsk*"], "rus": ["rosyjsk*"],
+    "slk": ["slowack*"], "spa": ["hiszpansk*"], "swe": ["szwedzk*"], "tur": ["tureck*"], "ukr": ["ukrainsk*"], "zho": ["chinsk*"]
+  },
+  "flags": {
+    "available": ["dostepn* u mnie", "dostepn* dla mnie", "dostepn*", "u mnie", "ktore mam", "na moim serwerze", "na moich serwerach"],
+    "subscribed": ["w moich subskrypcj*", "w mojej subskrypcj*", "z moich subskrypcj*", "moje subskrypcj*", "moich subskrypcj*", "w moim abonamen*", "w moich abonamen*", "w moich serwis*", "na moich platform*", "z moich platform*"],
+    "watchable": ["ktore moge obejrzec", "ktory moge obejrzec", "co moge obejrzec", "moge obejrzec", "do obejrzenia u mnie"],
+    "vod": ["na vod", "vod", "w streamingu", "streaming*"],
+    "announcements": ["zapowiedz*", "zapowiadan*", "nadchodzac*"],
+    "favorites": ["moje ulubion*", "moich ulubion*", "ulubion*"]
+  },
+  "history": {
+    "watched": ["obejrzan*", "ogladan* juz", "juz obejrzan*", "ktore obejrzal*", "ktore juz obejrzal*", "ktore widzial*", "ktore juz widzial*"],
+    "unwatched": ["nieobejrzan*", "nie obejrzan*", "jeszcze nieobejrzan*", "jeszcze nie obejrzan*", "nieogladan*", "nie ogladan*", "ktorych nie ogladal*", "ktorych nie obejrzal*", "ktorych nie widzial*", "ktorych jeszcze nie ogladal*", "ktorych jeszcze nie obejrzal*", "ktorych jeszcze nie widzial*"],
+    "progress": ["zaczet*", "rozpoczet*", "niedokonczon*", "niedoogladan*", "w trakcie ogladania", "w trakcie"]
+  },
+  "state": {
+    "ended": ["zakonczon*", "skonczon*"],
+    "continuing": ["trwajac*", "niezakonczon*"]
+  },
+  "sort": {
+    "added": ["nowe", "nowych", "nowosc*", "ostatnio dodan*", "niedawno dodan*"],
+    "newest": ["najnowsz*"],
+    "oldest": ["najstarsz*"],
+    "rating": ["najlepsz*", "najwyzej ocenian*", "najlepiej ocenian*"]
+  },
+  "service": {
+    "prime video": ["prime video", "prime"], "disney": ["disneyu"], "hbo max": ["hbo"], "canal": ["canal*"], "tvp vod": ["tvp"]
+  },
+  "years": {
+    "after": ["po"], "from": ["od", "od roku"], "before": ["przed", "sprzed"], "until": ["do", "do roku"], "between": ["miedzy", "pomiedzy"], "betweenAnd": ["a", "i"],
+    "decade": ["lata", "lat", "latach"], "year": ["rok", "roku", "rokiem", "r"], "this": ["z tego roku", "w tym roku", "tegoroczn*"], "last": ["z zeszlego roku", "zeszloroczn*", "z ubieglego roku", "ubieglorocz*"]
+  },
+  "decades": {
+    "30": ["trzydziest*"], "40": ["czterdziest*"], "50": ["piecdziesiat*"], "60": ["szescdziesiat*"], "70": ["siedemdziesiat*"], "80": ["osiemdziesiat*"], "90": ["dziewiecdziesiat*"]
+  },
+  "minutes": ["minut*", "min", "m"],
+  "hours": ["godzin*", "godz", "h"],
+  "atMost": ["do", "max", "maks", "maksymalnie", "ponizej", "krotsz* niz", "krocej niz", "nie dluzsz* niz", "nie dluzej niz", "najwyzej"],
+  "atLeast": ["powyzej", "ponad", "od", "min", "minimum", "co najmniej", "wiecej niz", "dluzsz* niz", "dluzej niz", "wyzsz* niz", "lepsz* niz"],
+  "rating": ["ocen*", "gwiazd*", "punkt*"],
+  "basedOn": ["adaptacj*", "ekranizacj*", "na podstawie"],
+  "basedOnKind": ["ksiazki", "ksiazek", "powiesci", "opowiadania", "opowiadan", "sztuki", "sztuk", "komiksu", "komiksow", "dramatu", "prozy", "tworczosci", "filmu", "serialu"],
+  "endings": ["owskiego", "owskiej", "iego", "iemu", "owie", "owi", "ami", "ach", "ego", "emu", "iem", "ych", "ich", "ymi", "imi", "iej", "ow", "om", "em", "ym", "im", "ej", "ie", "ch", "a", "e", "y", "i", "u", "o"]
+}

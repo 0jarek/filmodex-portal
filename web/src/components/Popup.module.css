@@ -1,0 +1,92 @@
+.popup {
+  position: relative;
+}
+
+/* :where, żeby wygląd z podanej klasy miał pierwszeństwo. */
+:where(.button) {
+  min-height: var(--size-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.button::after {
+  content: '▾';
+  /* Pusty opis: czytnik ekranu nie czyta strzałki. */
+  content: '▾' / '';
+}
+
+.button[aria-expanded='true']::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+.panel {
+  /* Nie currentcolor, bo znaczek z liczbą miałby tło w kolorze swojego tekstu. */
+  --color-accent: var(--color-text);
+  --color-on-accent: var(--color-surface);
+
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  display: grid;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: var(--width-strip);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: min(var(--radius-large), var(--space-3));
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popup);
+  color: var(--color-text);
+}
+
+.end .button::after {
+  content: none;
+}
+
+.end .panel {
+  inset-inline: auto 0;
+  max-width: calc(100vw - 2 * var(--gutter));
+}
+
+.inward .panel {
+  inset-inline: auto 0;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@media (max-width: 47.5rem) {
+  /* Na telefonie panel trzyma się prawej krawędzi nagłówka, a nie przycisku. */
+  .popup.end {
+    position: static;
+  }
+
+  .end .panel {
+    inset-inline-end: var(--gutter);
+  }
+
+  /* Otwarty panel dostaje własny wiersz menu. */
+  .popup:not(.end):has(> [aria-expanded='true']) {
+    flex-basis: 100%;
+  }
+
+  .popup:not(.end) .panel {
+    position: static;
+    width: auto;
+    margin-top: var(--space-1);
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,5 @@
+.link {
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -1,0 +1,50 @@
+.scene {
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: var(--space-wide) var(--gutter);
+  isolation: isolate;
+}
+
+.cabinet {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+  stroke-width: 2;
+}
+
+/* Karta z dziurką na pręt kartoteki. */
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  width: min(100%, 32rem);
+  margin: auto;
+  padding: var(--space-8) var(--space-4) var(--space-wide);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-page);
+  box-shadow: var(--shadow-popup);
+  animation: pull 0.5s ease-out both;
+}
+
+.card::after {
+  justify-self: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-placeholder);
+  content: '';
+}
+
+@keyframes pull {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}

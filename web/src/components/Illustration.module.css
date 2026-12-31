@@ -1,0 +1,14 @@
+.picture {
+  width: min(var(--width-picture), 100%);
+  color: var(--color-text);
+}
+
+.soft {
+  fill: var(--color-placeholder);
+  stroke: none;
+}
+
+.accent {
+  fill: var(--color-accent);
+  stroke: none;
+}

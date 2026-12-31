@@ -1,0 +1,86 @@
+/* Kwadrat, żeby nie mylił się z okrągłym obrazkiem osoby. */
+.icon {
+  display: inline-grid;
+  flex: none;
+  overflow: hidden;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 0.3rem;
+  color: var(--color-on-server);
+  vertical-align: middle;
+}
+
+/* Długa nazwa łamie się obok ikony, a nie pod nią. */
+.named {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: center;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+/* W wąskiej kolumnie nazwa wchodzi pod ikonę, bo obok zabrakłoby miejsca na dłuższe słowo. */
+@container (max-width: 11rem) {
+  .named {
+    display: inline;
+  }
+
+  .named > .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-right: 0.3em;
+  }
+}
+
+.large {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.75rem;
+}
+
+.icon img,
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.icons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  vertical-align: middle;
+}
+
+.icons > .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.icons:empty {
+  display: none;
+}
+
+/* Nazwy na wierzchu, pod paskiem, więc po pokazaniu nic się nie przesuwa. */
+.names {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  left: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  background: var(--color-row);
+  color: var(--color-row-text);
+  font-size: var(--text-tiny);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  pointer-events: none;
+}
+
+a:hover .names,
+.icons:hover + .names,
+a:focus-visible .names,
+li:has(a:focus-visible) .names {
+  opacity: 1;
+}

@@ -1,0 +1,52 @@
+.frame {
+  display: grid;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-auto-columns: var(--width-tile);
+  grid-auto-flow: column;
+  gap: var(--space-4);
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-2) var(--space-1) var(--space-3);
+  scroll-padding: var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+}
+
+.row > * {
+  scroll-snap-align: start;
+}
+
+.arrows {
+  display: flex;
+  gap: var(--space-2);
+  justify-self: end;
+}
+
+.arrows button {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.arrows button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Palcem przewija się wygodniej niż przyciskiem. */
+@media (hover: none) {
+  .arrows {
+    display: none;
+  }
+}

@@ -1,0 +1,25 @@
+# sekrety i ustawienia lokalne
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+*.pfx
+appsettings.Local.json
+
+# budowanie i zależności
+bin/
+obj/
+node_modules/
+dist/
+TestResults/
+*.tsbuildinfo
+__pycache__/
+.vs/
+.idea/
+
+# robocze i kopie zapasowe
+*.log
+*.tmp
+backup/

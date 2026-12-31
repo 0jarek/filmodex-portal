@@ -1,0 +1,178 @@
+.bar,
+.checks,
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.bar h3::first-letter {
+  text-transform: uppercase;
+}
+
+@media (max-width: 47.5rem) {
+  .bar h3 {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.month {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  table-layout: fixed;
+}
+
+.month th,
+.month td {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.month td {
+  height: 6rem;
+}
+
+.month time {
+  color: var(--color-muted);
+  font-weight: 700;
+}
+
+.month [aria-current] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.month [aria-current] time {
+  color: var(--color-accent);
+}
+
+.month [data-other] time {
+  font-weight: 400;
+}
+
+.month ul,
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month li {
+  display: grid;
+  justify-items: start;
+  font-size: var(--text-tiny);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.month li > span {
+  color: var(--color-muted);
+}
+
+.month [data-tracked] {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 0.25rem solid var(--color-accent);
+}
+
+.day {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.day[data-today] {
+  border-color: var(--color-accent);
+}
+
+.day h4 {
+  margin: 0;
+}
+
+.day h4::first-letter {
+  text-transform: uppercase;
+}
+
+.list > li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.text > span {
+  color: var(--color-muted);
+}
+
+.badges:empty {
+  display: none;
+}
+
+.note {
+  max-width: var(--width-text);
+}
+
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.month li > b {
+  color: var(--color-good);
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.filters summary {
+  min-height: var(--size-control);
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filters > :not(summary) {
+  margin-bottom: var(--space-3);
+}
+
+/* Na telefonie szybki wybór jest w jednym przewijanym wierszu, żeby premiery były widoczne bez przewijania strony. */
+@media (max-width: 47.5rem) {
+  .quick {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .quick > div {
+    flex-wrap: nowrap;
+    width: max-content;
+    /* Miejsce na obrys fokusu. */
+    padding: var(--space-1);
+  }
+}

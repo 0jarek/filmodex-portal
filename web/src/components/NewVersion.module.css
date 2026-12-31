@@ -1,0 +1,11 @@
+.bar {
+  margin: var(--space-3) var(--gutter) 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-large);
+  background: var(--color-warning);
+}
+
+/* Na tle ostrzeżenia link ma kolor tekstu, tak jak w Message. */
+.bar button {
+  color: inherit;
+}
