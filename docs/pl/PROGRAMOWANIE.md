@@ -18,10 +18,11 @@ docker compose up -d --build --wait
 |---|---|
 | `src/Filmodex.Api` | API dla WWW i pluginu |
 | `src/Filmodex.Worker` | zadania w tle: import w `Import/`, poczta w `Mail/`, dane z TMDB w `Vod/`, lista odcinków z TVDB w `Tvdb/`, oceny z IMDb i MDBList w `Ratings/`, adaptacje z Wikidaty w `Adaptations/` |
-| `src/Filmodex.Backup` | automatyczne kopie obu baz, osobny kontener |
+| `src/Filmodex.Backup` | automatyczne kopie obu baz i obrazków, osobny kontener |
 | `src/Filmodex.Migrations` | migracje obu baz, pliki SQL w `Scripts/` |
 | `src/Filmodex.Data` | role bazy i połączenia |
 | `src/Filmodex.Images` | sprawdzanie i zmniejszanie obrazów, wspólne dla okładek i logotypów |
+| `src/Filmodex.Pictures` | jedyne miejsce, które zapisuje, czyta i usuwa pliki obrazków: folder albo S3 |
 | `web` | strona WWW, React + TypeScript |
 | `db/bootstrap.sh` | tworzy role i bazy, ustawia hasła |
 | `openapi` | opis API pluginu |
@@ -275,13 +276,24 @@ Drogi endpoint oznacz przez `LoadAttribute`. Próby haseł, kodów i linków lic
 | `published` | WWW, tylko dla portu na tym komputerze | nie |
 | `outbound` | worker: poczta, TMDB, TVDB, `datasets.imdbws.com`, `api.mdblist.com` i `query.wikidata.org` | tak |
 | `google` | API | tylko przy `FILMODEX_API_OFFLINE=false` |
+| `storage` | API i kopie: serwer S3 | tylko przy `FILMODEX_S3_OFFLINE=false` |
 | `tunnel` | `cloudflared` | tak, tylko z tunelem |
 
 **Nowe miejsce w Internecie** dopisz do `traffic` w `GET /api/admin/integrations`, do słowników i do tabeli w `docs/ADMINISTRATOR.md` i `docs/pl/ADMINISTRATOR.md`. Smoke sprawdza, że baza, API, WWW i kopie nie mają wyjścia.
 
+## Obrazki
+
+Plik ma nazwę ze skrótu treści i nigdy się nie zmienia. W bazie jest jego wpis (`catalog.pictures`), a tabele z obrazkami wskazują na ten wpis kluczem obcym.
+
+- **Nowy obrazek zapisuj przez `PictureLibrary.SaveAsync`**, a potem wskaż na zwrócony skrót. Kolumna musi mieć klucz obcy do `catalog.pictures` i być w `catalog.mark_unused_pictures()`. Bez klucza sprzątanie usunie używany plik.
+- **Podawaj go przez `PictureReply`**, po sprawdzeniu praw. Małe obrazki w treści odpowiedzi daje `SmallPictures`.
+- **`PictureKeeper` w API** przenosi stare obrazki z bazy, sprząta i raz na dobę porównuje magazyn z bazą.
+- Folder może się zawiesić na zawsze (NFS), dlatego każda operacja na nim idzie przez `WorkLane`, a w procesie kopii przez `Progress`. Nie wołaj `File` wprost.
+- Kolumny `old_image` trzymają nieprzeniesione obrazki sprzed migracji 0054. Usunie je późniejsza migracja, gdy nikt nie będzie już aktualizował portalu z tak starej wersji.
+
 ## Kopia i odtworzenie
 
-`src/Filmodex.Backup` robi kopie według ustawień z panelu, a `scripts/backup.sh` ręczne. Format jest ten sam, kopia z panelu ma dodatkowo `portal.json`. Obie odtwarza `scripts/restore.sh`. Proces kopii nie widzi kluczy: ich skróty zapisują w bazie API i worker. Nowa tabela trafia do kopii sama. **Jeśli przechowuje coś, co po cofnięciu w czasie nie powinno wrócić** (sesje, jednorazowe linki, queue), dopisz jej czyszczenie w `restore.sh`.
+`src/Filmodex.Backup` robi kopie według ustawień z panelu, a `scripts/backup.sh` ręczne. Format jest ten sam, kopia z panelu ma dodatkowo `portal.json`. Obie odtwarza `scripts/restore.sh`. Obrazki leżą obok, we wspólnym folderze `obrazki`, a kopia ma ich listę. Kopiuje się je po bazie, a usuwa dopiero wtedy, gdy nie ma ich na żadnej liście. Proces kopii nie widzi kluczy: ich skróty zapisują w bazie API i worker. Nowa tabela trafia do kopii sama. **Jeśli przechowuje coś, co po cofnięciu w czasie nie powinno wrócić** (sesje, jednorazowe linki, kolejki), dopisz jej czyszczenie w `restore.sh`.
 
 ## Kod WWW
 

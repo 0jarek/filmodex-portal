@@ -126,7 +126,9 @@ FILMODEX_BACKUP_USER=1000:1000
 
 The commands `id -u` and `id -g` show the numbers for the second line.
 
-**When TrueNAS disappears during a backup**, for example because it restarts, the portal keeps working and the backup ends with an error after the share returns. If the share does not return, the backup may say for a very long time that it is running. Bring the share back and run `docker compose up -d --force-recreate --wait backup`.
+**When TrueNAS disappears during a backup**, for example because it restarts, the portal keeps working and the backup ends with an error after the share returns. If the share does not return, the portal stops the backup after 10 minutes without progress and shows a warning in the panel.
+
+**Pictures** (covers, photos) are on the disk of this computer by default and are included in backups. You can also keep them in TrueNAS, through NFS or S3. See [INSTALLATION.md](INSTALLATION.md#where-the-portal-keeps-pictures). The portal then reads them over the network, and TrueNAS must be running for them to be visible.
 
 ## 5. First start
 
@@ -182,8 +184,9 @@ A trial on made-up data: 9,000 movies and 1,000 series with 40 episodes each. Yo
 | List of movies and episodes in the catalogue | 1 minute |
 | Covers | 42 minutes, longer when Jellyfin sends them over a slow connection |
 | TMDB data for the whole catalogue | at least 1.5–2 hours (calculated from the rate limit, in the **Normal** mode) |
-| Disk space: database including covers | 1.4 GB |
-| One backup | 2 minutes, 1.2 GB |
+| Disk space | database 0.35 GB and pictures 1 GB |
+| First backup | 20 seconds to a disk, 45 seconds over NFS; 1 GB |
+| Each next one | 10 seconds, 35 MB and new pictures |
 
 When you approve a large server, the portal asks how fast to fetch data from TMDB. The modes are described in [ADMINISTRATOR.md](ADMINISTRATOR.md).
 
@@ -258,11 +261,11 @@ docker compose up -d --force-recreate --wait backup
 
 ## What has not been checked
 
-Checked in a container with Debian 13: the commands that install Docker and the creation of keys. On a local NFS share in a container: a backup from the panel with the Mapall setting, and losing and regaining the share during a backup.
+Checked in a container with Debian 13: the commands that install Docker and the creation of keys. On a local NFS share in a container: a backup from the panel with the Mapall setting, and losing and regaining the share during a backup, and also pictures on that share. On two S3 servers in containers: moving pictures, and on one of them also a backup and a restore.
 
 **Not checked:**
 
 - installing Debian on a real computer, or restarting it,
-- a share from a real TrueNAS and the line in `/etc/fstab`,
+- a share or S3 from a real TrueNAS and the line in `/etc/fstab`,
 - a real Cloudflare Tunnel and the plugin connecting through it,
 - Dockge together with Filmodex.

@@ -89,6 +89,7 @@ const tmdb = {
 const backups = {
   settings: { enabled: false, weekday: null, hour: 3, minute: 0, timeZone: 'Europe/Warsaw', daily: 7, weekly: 4, monthly: 6 },
   folder: { status: 'ok', freeBytes: 5_000_000_000, totalBytes: 9_000_000_000, sameDisk: false, accepting: false }, problem: null as string | null, nextAt: null, keysSaved: true, runs: [] as object[],
+  pictures: { kind: 'folder', problem: null as string | null, count: 3, bytes: 300_000, waiting: 0 },
 }
 
 const rankingChoice = {
@@ -131,7 +132,7 @@ const mine = { history: null, parts: [], linkedServers: [], hearts: [], rating: 
 const seen = { watched: false, inProgress: false, episodes: 0, total: null, listed: false, percent: null, playedAt: null, lastAt: null }
 const linkedServer = { instanceId: 'id-1', name: 'Salon', link: { linkId: 'l-1', linkedAt: '2026-12-26T10:00:00Z', byServer: true, notice: true }, past: [] }
 
-function serve(options: { user?: User | null; setup?: boolean; mail?: boolean; extra?: object; tmdb?: object; alert?: string; tvdb?: object; tvdbAlert?: string; confirmed?: boolean; status?: InstanceStatus; skin?: string | null; refresh?: object; libraries?: object; instance?: object; groups?: object[]; home?: object; backups?: { problem?: string | null; [key: string]: unknown }; phrase?: object; rescue?: object; movies?: object; searches?: { saved: object[]; recent: object[] }; mine?: object; links?: object[]; entries?: object[]; more?: Record<string, (body: any) => Response> }) {
+function serve(options: { user?: User | null; setup?: boolean; mail?: boolean; extra?: object; tmdb?: object; alert?: string; tvdb?: object; tvdbAlert?: string; confirmed?: boolean; status?: InstanceStatus; skin?: string | null; refresh?: object; libraries?: object; instance?: object; groups?: object[]; home?: object; backups?: { problem?: string | null; pictures?: { problem?: string | null; [key: string]: unknown }; [key: string]: unknown }; phrase?: object; rescue?: object; movies?: object; searches?: { saved: object[]; recent: object[] }; mine?: object; links?: object[]; entries?: object[]; more?: Record<string, (body: any) => Response> }) {
   let searches = options.searches ?? { saved: [], recent: [] }
   let links = options.links ?? []
   let status = options.status
@@ -278,7 +279,7 @@ function serve(options: { user?: User | null; setup?: boolean; mail?: boolean; e
       watched = watched.filter((item) => body.saved || item.mediaId !== body.mediaId)
       return new Response(null, { status: 204 })
     },
-    'GET /api/admin/integrations': () => Response.json({ mail: true, google: false, traffic: { tmdb: true, tvdb: false, imdb: false, mdblist: false, wikidata: false, mail: true, google: false, googlePicture: false, cloudflare: false }, keys: [{ service: 'tmdb', hint: '1234', updatedAt: '2026-12-26T10:00:00Z' }, { service: 'tvdb', hint: null, updatedAt: null }, { service: 'tvdb-pin', hint: null, updatedAt: null }, { service: 'mdblist', hint: null, updatedAt: null }] }),
+    'GET /api/admin/integrations': () => Response.json({ mail: true, google: false, traffic: { tmdb: true, tvdb: false, imdb: false, mdblist: false, wikidata: false, mail: true, s3: false, google: false, googlePicture: false, cloudflare: false }, keys: [{ service: 'tmdb', hint: '1234', updatedAt: '2026-12-26T10:00:00Z' }, { service: 'tvdb', hint: null, updatedAt: null }, { service: 'tvdb-pin', hint: null, updatedAt: null }, { service: 'mdblist', hint: null, updatedAt: null }] }),
     'GET /api/movies/m-1/ratings': () => Response.json({ ratings: [], waiting: false }),
     'GET /api/movies/s-1/ratings': () => Response.json({ ratings: [], waiting: false }),
     'GET /api/ranking': () => Response.json(rankingChoice),
@@ -297,7 +298,7 @@ function serve(options: { user?: User | null; setup?: boolean; mail?: boolean; e
     'GET /api/admin/tmdb': () => Response.json({ ...tmdb, enabled: vod.enabled, ...options.tmdb }),
     'PUT /api/admin/tmdb': () => new Response(null, { status: 204 }),
     'GET /api/admin/tmdb/alert': () => Response.json({ alert: options.alert ?? null }),
-    'GET /api/admin/backups/alert': () => Response.json({ alert: options.backups?.problem ?? null }),
+    'GET /api/admin/backups/alert': () => Response.json({ alert: options.backups?.problem ?? null, pictures: options.backups?.pictures?.problem ?? null }),
     'GET /api/admin/backups': () => Response.json({ ...backups, ...options.backups }),
     'PUT /api/admin/backups': () => new Response(null, { status: 204 }),
     'POST /api/admin/backups/preview': () => Response.json({ count: 14, oldest: '2026-07-31T01:00:00Z', bytes: 14_000_000_000, toRemove: 2 }),
@@ -1353,6 +1354,18 @@ test('nieudane kopie ostrzegają na każdym ekranie, ale tylko głównego admini
   open('/watchlist')
   await screen.findByText(pl.watchlist.private)
   expect(screen.queryByText(new RegExp(pl.backups.alert))).toBeNull()
+})
+
+test('niedziałający magazyn obrazków ostrzega na każdym ekranie, a ekran kopii mówi, co sprawdzić', async () => {
+  const pictures = { kind: 's3', problem: 'denied', count: 5, bytes: 1_000_000, waiting: 0 }
+  serve({ user: admin, backups: { pictures } })
+  open('/watchlist')
+  await screen.findByText(new RegExp(pl.backups.pictures.alert))
+  cleanup()
+  serve({ user: admin, backups: { pictures } })
+  open('/settings/backups')
+  await screen.findByText(pl.backups.pictures.problems.denied)
+  expect(screen.getByText(new RegExp(pl.backups.pictures.kinds.s3))).toBeTruthy()
 })
 
 test('ustawienia wymieniają wszystkie połączenia z Internetem', async () => {

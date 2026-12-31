@@ -132,7 +132,7 @@ public sealed partial class UserTests(UserFixture database) : IClassFixture<User
     private MailProcessor Worker(RemoteCertificateValidationCallback? check = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(database.Settings).Build();
-        return new MailProcessor(NpgsqlDataSource.Create(database.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(database.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(database.ConnectionString(DbRole.Catalog)), new WorkerKey(configuration),
+        return new MailProcessor(NpgsqlDataSource.Create(database.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(database.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(database.ConnectionString(DbRole.Catalog)), database.Pictures(), new WorkerKey(configuration),
             NullLogger<MailProcessor>.Instance) { CertificateCheck = check };
     }
 
@@ -640,9 +640,9 @@ public sealed partial class UserTests(UserFixture database) : IClassFixture<User
         await own.InitializeAsync();
         using var api = new TestApi(own);
         var admin = await api.AdminAsync();
-        var worker = new MailProcessor(NpgsqlDataSource.Create(own.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Catalog)),
+        var worker = new MailProcessor(NpgsqlDataSource.Create(own.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Catalog)), own.Pictures(),
             new WorkerKey(new ConfigurationBuilder().AddInMemoryCollection(own.Settings).Build()), NullLogger<MailProcessor>.Instance);
-        var trusting = new MailProcessor(NpgsqlDataSource.Create(own.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Catalog)),
+        var trusting = new MailProcessor(NpgsqlDataSource.Create(own.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(own.ConnectionString(DbRole.Catalog)), own.Pictures(),
             new WorkerKey(new ConfigurationBuilder().AddInMemoryCollection(own.Settings).Build()), NullLogger<MailProcessor>.Instance)
         { CertificateCheck = (_, _, _, _) => true };
         Task<Reply> SaveAsync(string? password, string security = "starttls", string? host = null) =>

@@ -14,6 +14,14 @@ x-app: &app
 x-database: &database
   Database__Host: db
 
+# Obrazki: folder albo S3, według pliku .env. Klucze do S3 są w folderze secrets.
+x-pictures: &pictures
+  Pictures__Kind: "${FILMODEX_PICTURES:-folder}"
+  Pictures__S3__Url: "${FILMODEX_S3_URL:-}"
+  Pictures__S3__Region: "${FILMODEX_S3_REGION:-us-east-1}"
+  Pictures__S3__Bucket: "${FILMODEX_S3_BUCKET:-}"
+  Pictures__S3__Offline: "${FILMODEX_S3_OFFLINE:-true}"
+
 services:
   db:
     <<: *app
@@ -63,7 +71,7 @@ services:
   migrations:
     <<: *app
     restart: "no"
-    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}migrations:${FILMODEX_TAG:-0.10.0-beta}"
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}migrations:${FILMODEX_TAG:-0.10.1-beta}"
     environment: *database
     mem_limit: 256m
     secrets: [db_migrator]
@@ -73,11 +81,13 @@ services:
 
   api:
     <<: *app
-    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}api:${FILMODEX_TAG:-0.10.0-beta}"
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}api:${FILMODEX_TAG:-0.10.1-beta}"
     # Zapas na przetwarzanie dwóch dużych okładek naraz.
     mem_limit: 1g
+    # Właściciel folderu na obrazki. Domyślny pasuje do wolumenu pictures.
+    user: "${FILMODEX_PICTURES_USER:-1654:1654}"
     environment:
-      <<: *database
+      <<: [*database, *pictures]
       Proxy__TrustedAddresses: "${FILMODEX_FRONT_PREFIX:-172.30.89}.250"
       # Od tego adresu zależą linki w poczcie, powrót z Google i passkeys. Te ostatnie nie działają na 127.0.0.1.
       App__PublicUrl: "${FILMODEX_PUBLIC_URL:-http://localhost:${FILMODEX_PORT:-8090}}"
@@ -94,7 +104,10 @@ services:
       - setup_code
       - api_encryption_keys
       - test_admin
-    networks: [data, front, google]
+      - s3_access_key
+      - s3_secret_key
+    volumes: ["${FILMODEX_PICTURES_DIR:-pictures}:/pictures"]
+    networks: [data, front, google, storage]
     depends_on:
       migrations: { condition: service_completed_successfully }
     healthcheck:
@@ -111,11 +124,14 @@ services:
 
   worker:
     <<: *app
-    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}worker:${FILMODEX_TAG:-0.10.0-beta}"
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}worker:${FILMODEX_TAG:-0.10.1-beta}"
     mem_limit: 512m
-    environment: *database
-    secrets: [db_catalog, db_availability, db_secrets_worker, worker_encryption_key]
-    # outbound tylko do poczty, TMDB, TVDB, pliku ocen IMDb, MDBList i zdjęć kont Google. Bazy i API w niej nie ma.
+    user: "${FILMODEX_PICTURES_USER:-1654:1654}"
+    environment:
+      <<: [*database, *pictures]
+    secrets: [db_catalog, db_availability, db_secrets_worker, worker_encryption_key, s3_access_key, s3_secret_key]
+    volumes: ["${FILMODEX_PICTURES_DIR:-pictures}:/pictures"]
+    # outbound tylko do poczty, TMDB, TVDB, pliku ocen IMDb, MDBList, zdjęć kont Google i obrazków w S3. Bazy i API w niej nie ma.
     networks: [data, outbound]
     depends_on:
       migrations: { condition: service_completed_successfully }
@@ -128,19 +144,23 @@ services:
       start_period: 30s
       start_interval: 2s
 
-  # Robi kopie według ustawień z panelu. Widzi tylko bazę i folder kopii, bez kluczy i bez Internetu.
+  # Robi kopie według ustawień z panelu. Widzi tylko bazę, obrazki i folder kopii, bez kluczy szyfrujących i bez Internetu.
   backup:
     <<: *app
-    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}backup:${FILMODEX_TAG:-0.10.0-beta}"
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}backup:${FILMODEX_TAG:-0.10.1-beta}"
     mem_limit: 512m
     # Właściciel folderu na kopie na tym komputerze.
     user: "${FILMODEX_BACKUP_USER:-1000:1000}"
-    environment: *database
-    secrets: [db_backup]
+    # Obrazki w wolumenie może czytać ta grupa.
+    group_add: ["1654"]
+    environment:
+      <<: [*database, *pictures]
+    secrets: [db_backup, s3_access_key, s3_secret_key]
     volumes:
+      - "${FILMODEX_PICTURES_DIR:-pictures}:/pictures:ro"
       # Osobny zasób, niezależny od wolumenu bazy: folder, inny dysk albo zamontowany udział sieciowy.
       - { type: bind, source: "${FILMODEX_BACKUP_DIR:-./backup}", target: /backup }
-    networks: [data]
+    networks: [data, storage]
     depends_on:
       migrations: { condition: service_completed_successfully }
     healthcheck:
@@ -154,7 +174,7 @@ services:
 
   web:
     <<: *app
-    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}web:${FILMODEX_TAG:-0.10.0-beta}"
+    image: "${FILMODEX_IMAGES:-ghcr.io/0jarek/filmodex-portal-}web:${FILMODEX_TAG:-0.10.1-beta}"
     ports: ["127.0.0.1:${FILMODEX_PORT:-8090}:8080"]
     environment:
       TUNNEL_ADDRESS: "${FILMODEX_EDGE_PREFIX:-172.30.92}.250"
@@ -199,6 +219,8 @@ networks:
   outbound:
   # API wychodzi do Internetu tylko dla logowania przez Google, po wpisaniu FILMODEX_API_OFFLINE=false w .env.
   google: { internal: "${FILMODEX_API_OFFLINE:-true}" }
+  # API i kopie wychodzą tędy do serwera S3, po wpisaniu FILMODEX_S3_OFFLINE=false w .env.
+  storage: { internal: "${FILMODEX_S3_OFFLINE:-true}" }
   # Tylko dla cloudflared, gdy tunel jest włączony.
   tunnel:
   # Tylko po to, żeby port portalu działał na tym komputerze. Bez tłumaczenia adresów WWW nie wyjdzie do Internetu.
@@ -215,6 +237,7 @@ networks:
 
 volumes:
   db-data:
+  pictures:
 
 secrets:
   db_superuser: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_superuser" }
@@ -231,4 +254,6 @@ secrets:
   worker_encryption_key: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/worker_encryption_key" }
   test_admin: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/test_admin" }
   db_backup: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/db_backup" }
+  s3_access_key: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/s3_access_key" }
+  s3_secret_key: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/s3_secret_key" }
   tunnel_token: { file: "${FILMODEX_SECRETS_DIR:-./secrets}/tunnel_token" }

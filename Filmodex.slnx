@@ -5,6 +5,7 @@
     <Project Path="src/Filmodex.Data/Filmodex.Data.csproj" />
     <Project Path="src/Filmodex.Images/Filmodex.Images.csproj" />
     <Project Path="src/Filmodex.Migrations/Filmodex.Migrations.csproj" />
+    <Project Path="src/Filmodex.Pictures/Filmodex.Pictures.csproj" />
     <Project Path="src/Filmodex.Worker/Filmodex.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">

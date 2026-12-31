@@ -28,7 +28,7 @@ public sealed class BackupService(BackupRunner runner, IConfiguration configurat
                 {
                     var status = await runner.CheckFolderAsync(stoppingToken);
                     checkedAt = DateTime.UtcNow;
-                    if (status == "missing" && DateTime.UtcNow - started > restartAfter)
+                    if (status is "missing" or "stalled" && DateTime.UtcNow - started > restartAfter)
                     {
                         logger.LogWarning("Nie widać folderu kopii. Uruchamiam się ponownie, żeby sprawdzić, czy dysk wrócił.");
                         Environment.Exit(1);
@@ -36,6 +36,12 @@ public sealed class BackupService(BackupRunner runner, IConfiguration configurat
                 }
 
                 await using (new Beat(heartbeat)) await runner.RunDueAsync(stoppingToken);
+                if (runner.IsStuck && DateTime.UtcNow - started > restartAfter)
+                {
+                    // Wynik kopii jest już w bazie. Zawieszona operacja trzyma wątek, więc zaczynamy od nowa.
+                    logger.LogWarning("Folder kopii nie odpowiada. Uruchamiam się ponownie.");
+                    Environment.Exit(1);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

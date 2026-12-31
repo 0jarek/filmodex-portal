@@ -40,6 +40,7 @@ public sealed class RestoreScriptTests : IDisposable
     {
         foreach (var name in new[] { "restore.sh", "common.sh" }) Write("scripts/" + name, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "scripts", name)));
         Write("scripts/backup.sh", "echo KOPIA >>\"$DZIENNIK\"\n[ \"$AWARIA\" != kopia ]\n");
+        Write("scripts/pictures.sh", "echo OBRAZKI \"$1\" >>\"$DZIENNIK\"\n[ \"$AWARIA\" != obrazki ]\n");
         Write("src/Filmodex.Migrations/Scripts/Main/0001_a.sql", "");
         Write("src/Filmodex.Migrations/Scripts/Secrets/0001_s.sql", "");
         Write("secrets/api_encryption_keys", "v1:a\n");
@@ -92,6 +93,12 @@ public sealed class RestoreScriptTests : IDisposable
         var usual = await RestoreAsync("");
         Assert.True(usual.Code == 0, usual.Errors);
         Assert.True(usual.Calls.IndexOf("KOPIA") is > 0 and var saved && saved < usual.Calls.IndexOf("RENAME"));
+        // Obrazki dopiero po zamianie baz, bo ich magazyn należy do odtworzonego portalu.
+        Assert.True(usual.Calls.IndexOf("OBRAZKI restore") > usual.Calls.IndexOf("RENAME"));
+        File.Delete(Path.Combine(_root, "dziennik"));
+        var without = await RestoreAsync("obrazki");
+        Assert.Equal(0, without.Code);
+        Assert.Contains("pictures.sh restore", without.Errors);
         foreach (var (fault, options) in new (string, string[])[] { ("nowa", []), ("users", ["--bez-kopii"]) })
         {
             File.Delete(Path.Combine(_root, "dziennik"));

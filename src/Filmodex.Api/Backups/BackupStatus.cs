@@ -11,7 +11,7 @@ public sealed record BackupState(
     public string? Problem => !IsOnline ? "offline" : IsAccepting ? null : FolderStatus != "ok" ? "folder_" + FolderStatus : LastError;
 }
 
-public sealed record BackupRun(Guid RunId, string Kind, string Status, string? Error, string? Name, long? Bytes, DateTime CreatedAt, DateTime? FinishedAt, DateTime? RemovedAt);
+public sealed record BackupRun(Guid RunId, string Kind, string Status, string? Error, string? Name, long? Bytes, DateTime CreatedAt, DateTime? FinishedAt, DateTime? RemovedAt, int? Pictures, int? PicturesMissing);
 
 /// <summary>Ustawienia i wyniki kopii. Same kopie robi osobny kontener, bo API nie ma dostępu do folderu.</summary>
 public sealed class BackupStatus([FromKeyedServices(DbRole.Identity)] NpgsqlDataSource database)
@@ -24,7 +24,7 @@ public sealed class BackupStatus([FromKeyedServices(DbRole.Identity)] NpgsqlData
                 -- W trakcie długiej kopii proces nie ogląda folderu.
                 coalesce(f.checked_at > now() - interval '15 minutes', false) OR EXISTS (SELECT FROM backup.runs WHERE status = 'running' AND created_at > now() - interval '12 hours'),
                 s.folder_accept,
-                (SELECT CASE WHEN r.status = 'failed' THEN r.error END FROM backup.runs r WHERE finished_at IS NOT NULL ORDER BY created_at DESC LIMIT 1)
+                (SELECT CASE WHEN r.status = 'failed' THEN r.error WHEN r.pictures_missing > 0 THEN 'pictures_missing' END FROM backup.runs r WHERE finished_at IS NOT NULL ORDER BY created_at DESC LIMIT 1)
             FROM backup.settings s, backup.folder f
             """,
             row => new BackupState(row.GetBoolean(0), new BackupSchedule(row.Nullable<int?>(1), row.GetInt32(2), row.GetInt32(3), row.GetString(4)),
@@ -34,11 +34,11 @@ public sealed class BackupStatus([FromKeyedServices(DbRole.Identity)] NpgsqlData
 
     public Task<List<BackupRun>> RunsAsync(CancellationToken cancellationToken) => database.QueryAsync(
         """
-        SELECT run_id, kind, status, error, name, bytes, created_at, finished_at, removed_at FROM backup.runs
+        SELECT run_id, kind, status, error, name, bytes, created_at, finished_at, removed_at, pictures, pictures_missing FROM backup.runs
         ORDER BY status IN ('queued', 'running') DESC, removed_at IS NULL DESC, created_at DESC LIMIT 200
         """,
         row => new BackupRun(row.GetGuid(0), row.GetString(1), row.GetString(2), row.Nullable<string>(3), row.Nullable<string>(4), row.Nullable<long?>(5),
-            row.GetDateTime(6), row.Nullable<DateTime?>(7), row.Nullable<DateTime?>(8)), cancellationToken);
+            row.GetDateTime(6), row.Nullable<DateTime?>(7), row.Nullable<DateTime?>(8), row.Nullable<int?>(9), row.Nullable<int?>(10)), cancellationToken);
 
     public Task SaveAsync(bool enabled, BackupSchedule schedule, BackupRotation rotation, CancellationToken cancellationToken) => database.ExecuteAsync(
         """

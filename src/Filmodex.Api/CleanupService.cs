@@ -48,7 +48,7 @@ public sealed class CleanupService(
                 // Odcinki spod poprzedniego ID TVDB.
                 await catalog.ExecuteAsync("DELETE FROM catalog.tvdb_checks c WHERE NOT EXISTS (SELECT FROM catalog.tvdb t WHERE t.media_id = c.media_id AND t.lookup = c.lookup)", stoppingToken);
                 await catalog.ExecuteAsync("DELETE FROM catalog.episodes e WHERE source = 'tvdb' AND NOT EXISTS (SELECT FROM catalog.tvdb_checks c WHERE c.media_id = e.media_id)", stoppingToken);
-                await catalog.ExecuteAsync("UPDATE catalog.vod_logos SET data = NULL, fetched_at = NULL, next_fetch_at = now(), attempts = 0 WHERE fetched_at <= catalog.tmdb_since(true)", stoppingToken);
+                await catalog.ExecuteAsync("UPDATE catalog.vod_logos SET picture = NULL, fetched_at = NULL, next_fetch_at = now(), attempts = 0 WHERE fetched_at <= catalog.tmdb_since(true)", stoppingToken);
                 await catalog.ExecuteAsync(
                     """
                     DELETE FROM catalog.vod_logos l WHERE used_at <= now() - interval '7 days'

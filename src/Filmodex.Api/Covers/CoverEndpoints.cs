@@ -2,8 +2,8 @@ using System.Security.Cryptography;
 using Filmodex.Api.Http;
 using Filmodex.Api.Plugin;
 using Filmodex.Data;
+using Filmodex.Pictures;
 using Microsoft.AspNetCore.Http.Features;
-using Microsoft.Net.Http.Headers;
 using Npgsql;
 
 namespace Filmodex.Api.Covers;
@@ -42,14 +42,9 @@ public static class CoverEndpoints
     }
 
     private static async Task<IResult> GetAsync(
-        HttpContext context, string sha256, [FromKeyedServices(DbRole.Search)] NpgsqlDataSource database)
+        HttpContext context, string sha256, [FromKeyedServices(DbRole.Search)] NpgsqlDataSource database, PictureLibrary pictures)
     {
-        var rows = await database.QueryAsync(
-            "SELECT data FROM catalog.covers WHERE sha256 = $1 AND data IS NOT NULL",
-            row => row.GetFieldValue<byte[]>(0), context.RequestAborted, sha256);
-        if (rows.Count == 0) return new ApiError(404, "not_found", "Nie ma takiej okładki.");
-        // Przeglądarka może trzymać kopię, ale za każdym razem pyta portal, więc po wylogowaniu jej nie dostanie.
-        context.Response.Headers.CacheControl = "private, no-cache";
-        return Results.Bytes(rows[0], "image/webp", entityTag: new EntityTagHeaderValue($"\"{sha256}\""));
+        var rows = await database.QueryAsync("SELECT picture FROM catalog.covers WHERE sha256 = $1 AND picture IS NOT NULL", row => row.GetString(0), context.RequestAborted, sha256);
+        return await PictureReply.SendAsync(context, pictures, rows.FirstOrDefault(), "Nie ma takiej okładki.", sha256);
     }
 }

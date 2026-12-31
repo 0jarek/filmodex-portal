@@ -1,6 +1,7 @@
 using System.Net;
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Worker.Avatars;
@@ -9,7 +10,7 @@ namespace Filmodex.Worker.Avatars;
 /// Pobiera zdjęcia kont Google, które ktoś sam wybrał jako avatar. Zna tylko ścieżkę i losowy numer, a nie osobę.
 /// Serwer jest wpisany na stałe, a przekierowania są wyłączone, więc nie da się go wysłać gdzie indziej.
 /// </summary>
-public sealed class AvatarProcessor([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource database, IConfiguration configuration, ILogger<AvatarProcessor> logger) : IDisposable
+public sealed class AvatarProcessor([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource database, PictureLibrary pictures, IConfiguration configuration, ILogger<AvatarProcessor> logger) : IDisposable
 {
     private readonly HttpClient _http = Create();
 
@@ -29,11 +30,12 @@ public sealed class AvatarProcessor([FromKeyedServices(DbRole.Catalog)] NpgsqlDa
     /// <summary>Zwraca false, gdy nic nie czeka.</summary>
     public async Task<bool> ProcessNextAsync(CancellationToken cancellationToken)
     {
+        if (pictures.Problem is not null) return false;
         if (await database.QueryAsync("SELECT download_id, path FROM catalog.next_avatar()", row => (Id: row.GetGuid(0), Path: row.GetString(1)), cancellationToken) is not [var next]) return false;
         var (image, final, reason) = await DownloadAsync(next.Path, cancellationToken);
         if (image is not null)
         {
-            await database.ExecuteAsync("SELECT catalog.save_avatar($1, $2)", cancellationToken, next.Id, image);
+            await database.ExecuteAsync("SELECT catalog.save_avatar($1, $2)", cancellationToken, next.Id, await pictures.SaveAsync(image, cancellationToken));
             return true;
         }
 

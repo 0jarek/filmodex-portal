@@ -1,4 +1,5 @@
 using Filmodex.Data;
+using Filmodex.Pictures;
 using Filmodex.Worker;
 using Filmodex.Worker.Adaptations;
 using Filmodex.Worker.Avatars;
@@ -9,8 +10,16 @@ using Filmodex.Worker.Vod;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration.AddSecretFiles();
+if (PictureSettings.Mistake(builder.Configuration) is { } mistake)
+{
+    Console.Error.WriteLine("BŁĄD: " + mistake);
+    Environment.ExitCode = 1;
+    return;
+}
+
 // Worker nie dostaje dostępu do kont ani list użytkowników.
 builder.Services.AddFilmodexDatabases(DbRole.Catalog, DbRole.Availability, DbRole.SecretsWorker);
+builder.Services.AddPictures(builder.Configuration);
 builder.Services.AddSingleton<CatalogMatcher>();
 builder.Services.AddSingleton<SyncProcessor>();
 builder.Services.AddHostedService<HeartbeatService>();

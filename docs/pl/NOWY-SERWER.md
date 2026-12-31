@@ -126,7 +126,9 @@ FILMODEX_BACKUP_USER=1000:1000
 
 Numery w drugiej linii pokażą polecenia `id -u` i `id -g`.
 
-**Gdy TrueNAS zniknie w trakcie kopii**, na przykład przy restarcie, portal działa dalej, a kopia kończy się błędem po powrocie udziału. Jeśli udział nie wraca, kopia może bardzo długo pokazywać, że trwa. Przywróć wtedy udział i wpisz `docker compose up -d --force-recreate --wait backup`.
+**Gdy TrueNAS zniknie w trakcie kopii**, na przykład przy restarcie, portal działa dalej, a kopia kończy się błędem po powrocie udziału. Jeśli udział nie wraca, portal przerywa kopię po 10 minutach bez postępu i ostrzega w panelu.
+
+**Obrazki** (okładki, zdjęcia) są domyślnie na dysku tego komputera i trafiają do kopii. Można je też trzymać w TrueNAS, przez NFS albo S3. Opis: [INSTALACJA.md](INSTALACJA.md#gdzie-portal-trzyma-obrazki). Portal czyta je wtedy przez sieć, a TrueNAS musi działać, żeby było je widać.
 
 ## 5. Pierwsze uruchomienie
 
@@ -182,8 +184,9 @@ Próba na zmyślonych danych: 9000 filmów i 1000 seriali po 40 odcinków. Twoje
 | Lista filmów i odcinków w katalogu | 1 minuta |
 | Okładki | 42 minuty, a dłużej, gdy Jellyfin wysyła przez wolne łącze |
 | Dane z TMDB dla całego katalogu | co najmniej 1,5–2 godziny (wyliczone z limitu tempa, w sposobie **Normalnie**) |
-| Miejsce na dysku: baza razem z okładkami | 1,4 GB |
-| Jedna kopia zapasowa | 2 minuty, 1,2 GB |
+| Miejsce na dysku | baza 0,35 GB i obrazki 1 GB |
+| Pierwsza kopia zapasowa | 20 sekund na dysk, 45 sekund przez NFS; 1 GB |
+| Każda następna | 10 sekund, 35 MB i nowe obrazki |
 
 Przy zatwierdzaniu dużego serwera portal zapyta, jak szybko pobierać dane z TMDB. Sposoby opisuje [ADMINISTRATOR.md](ADMINISTRATOR.md), **Pobieranie z TMDB**.
 
@@ -258,11 +261,11 @@ docker compose up -d --force-recreate --wait backup
 
 ## Czego nie sprawdzono
 
-Sprawdzono w kontenerze z Debianem 13: polecenia instalujące Dockera i tworzenie kluczy. Na lokalnym udziale NFS w kontenerze: kopię z panelu z ustawieniem Mapall, przerwanie i powrót udziału w trakcie kopii.
+Sprawdzono w kontenerze z Debianem 13: polecenia instalujące Dockera i tworzenie kluczy. Na lokalnym udziale NFS w kontenerze: kopię z panelu z ustawieniem Mapall, przerwanie i powrót udziału w trakcie kopii, a także obrazki na tym udziale. Na dwóch serwerach S3 w kontenerach: przeniesienie obrazków, a na jednym z nich też kopię i odtworzenie.
 
 **Nie sprawdzono:**
 
 - instalacji Debiana na prawdziwym komputerze ani jego restartu,
-- udziału z prawdziwego TrueNAS i linii w `/etc/fstab`,
+- udziału ani S3 z prawdziwego TrueNAS i linii w `/etc/fstab`,
 - prawdziwego Cloudflare Tunnel i połączenia pluginu przez niego,
 - Dockge razem z Filmodexem.

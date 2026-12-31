@@ -33,11 +33,14 @@ interface Run {
   bytes: number | null
   createdAt: string
   removedAt: string | null
+  pictures: number | null
+  picturesMissing: number | null
 }
 
 interface State {
+  pictures: { kind: 'folder' | 's3'; problem: string | null; count: number; bytes: number; waiting: number }
   settings: Plan
-  folder: { status: 'ok' | 'unconfirmed' | 'missing' | 'changed' | 'readonly'; freeBytes: number | null; totalBytes: number | null; sameDisk: boolean; accepting: boolean }
+  folder: { status: 'ok' | 'unconfirmed' | 'missing' | 'changed' | 'readonly' | 'stalled'; freeBytes: number | null; totalBytes: number | null; sameDisk: boolean; accepting: boolean }
   problem: string | null
   nextAt: string | null
   keysSaved: boolean
@@ -78,7 +81,8 @@ export function Backups() {
       name={formatDate(copy.createdAt, i18n.language)}
       state={<Badge tone={copy.removedAt ? 'neutral' : tones[copy.status]}>{t(copy.removedAt ? 'backups.removed' : `backups.statuses.${copy.status}`)}</Badge>}
     >
-      <small>{[t(`backups.kinds.${copy.kind}`), copy.bytes !== null && formatBytes(copy.bytes, i18n.language)].filter(Boolean).join(' · ')}</small>
+      <small>{[t(`backups.kinds.${copy.kind}`), copy.bytes !== null && formatBytes(copy.bytes, i18n.language), copy.pictures !== null && t('backups.pictures.inCopy', { count: copy.pictures })].filter(Boolean).join(' · ')}</small>
+      {copy.picturesMissing !== null && copy.picturesMissing > 0 && <p>{t('backups.pictures.missing', { count: copy.picturesMissing })}</p>}
       {copy.error && <p>{t([`backups.problems.${copy.error}`, 'backups.problems.dump_failed'])}</p>}
     </ListItem>
   )
@@ -135,10 +139,28 @@ export function Backups() {
               </details>
             )}
           </Card>
+          <Pictures pictures={data.pictures} />
           <p>{t('backups.restore')}</p>
         </>
       )}
     </>
+  )
+}
+
+/** Gdzie portal trzyma okładki i zdjęcia. Miejsce wybiera się przy wdrożeniu, więc tu jest tylko jego stan. */
+function Pictures({ pictures }: { pictures: State['pictures'] }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <Card>
+      <Heading level={3} text={t('backups.pictures.title')}>
+        <Badge tone={pictures.problem ? 'danger' : 'good'}>{t(pictures.problem ? 'backups.pictures.broken' : 'backups.pictures.works')}</Badge>
+      </Heading>
+      <p>
+        {t(`backups.pictures.kinds.${pictures.kind}`)} {t('backups.pictures.size', { count: pictures.count, size: formatBytes(pictures.bytes, i18n.language) })}
+      </p>
+      {pictures.waiting > 0 && <p>{t('backups.pictures.moving', { count: pictures.waiting })}</p>}
+      {pictures.problem && <Message kind="warning">{t([`backups.pictures.problems.${pictures.problem}`, 'backups.pictures.problems.unavailable'])}</Message>}
+    </Card>
   )
 }
 
@@ -154,7 +176,7 @@ function Folder({ folder, busy, accept }: { folder: State['folder']; busy: boole
       {freeBytes !== null && totalBytes !== null && <p>{t('backups.space', { free: size(freeBytes), total: size(totalBytes) })}</p>}
       {folder.sameDisk && <Message kind="warning">{t('backups.sameDisk')}</Message>}
       <p>{t(`backups.folders.${status}.text`)}</p>
-      {status !== 'ok' && status !== 'readonly' && (
+      {status !== 'ok' && status !== 'readonly' && status !== 'stalled' && (
         <Button kind={status === 'unconfirmed' ? 'primary' : 'secondary'} disabled={busy || folder.accepting} onClick={accept}>
           {t(folder.accepting ? 'backups.accepting' : 'backups.accept')}
         </Button>

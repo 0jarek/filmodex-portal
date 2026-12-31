@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -19,7 +20,7 @@ namespace Filmodex.Worker.Mail;
 /// </summary>
 public sealed class MailProcessor(
     [FromKeyedServices(DbRole.SecretsWorker)] NpgsqlDataSource database, [FromKeyedServices(DbRole.Availability)] NpgsqlDataSource main,
-    [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, WorkerKey key, ILogger<MailProcessor> logger)
+    [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, PictureLibrary pictures, WorkerKey key, ILogger<MailProcessor> logger)
 {
     private const int MaxAttempts = 6;
     /// <summary>Więcej plakatów się nie dołącza, bo część serwerów odrzuca duże wiadomości. Tytuły zostają.</summary>
@@ -235,8 +236,8 @@ public sealed class MailProcessor(
         if (_posters.Count > 300) _posters.Clear();
         var missing = titles.Select(title => title.Cover).OfType<string>().Where(cover => !_posters.ContainsKey(cover)).Distinct().ToArray();
         if (missing.Length == 0) return;
-        foreach (var (cover, data) in await catalog.QueryAsync("SELECT sha256, data FROM catalog.covers WHERE sha256 = ANY ($1) AND data IS NOT NULL",
-            row => (row.GetString(0), row.GetFieldValue<byte[]>(1)), cancellationToken, new object[] { missing }))
-            _posters[cover] = SafeImage.ToMail(data, NewsletterPage.PosterWidth, NewsletterPage.PosterHeight);
+        foreach (var (cover, picture) in await catalog.QueryAsync("SELECT sha256, picture FROM catalog.covers WHERE sha256 = ANY ($1) AND picture IS NOT NULL",
+            row => (row.GetString(0), row.GetString(1)), cancellationToken, new object[] { missing }))
+            if (await pictures.ReadAsync(picture, cancellationToken) is { } data) _posters[cover] = SafeImage.ToMail(data, NewsletterPage.PosterWidth, NewsletterPage.PosterHeight);
     }
 }

@@ -4,9 +4,10 @@ using System.Text.RegularExpressions;
 namespace Filmodex.Backup;
 
 /// <summary>Kopia zrobiona przez portal. Kopie z backup.sh nie mają pliku portal.json, więc portal ich nie liczy i nie usuwa.</summary>
-public sealed record Copy(string Name, DateTimeOffset MadeAt, long Bytes);
+public sealed record Copy(string Name, DateTimeOffset MadeAt, long Bytes, int? Pictures, int? PicturesMissing);
 
-internal sealed record CopyInfo(Guid InstallId, DateTimeOffset MadeAt, string Kind);
+/// <param name="Pictures">Null w kopiach sprzed wyprowadzenia obrazków z bazy.</param>
+internal sealed record CopyInfo(Guid InstallId, DateTimeOffset MadeAt, string Kind, int? Pictures = null, int? PicturesMissing = null);
 
 /// <summary>Folder na kopie, zawsze pod /backup. Może to być zwykły folder, inny dysk albo udział sieciowy.</summary>
 public sealed partial class BackupFolder(string root)
@@ -77,7 +78,7 @@ public sealed partial class BackupFolder(string root)
            where CopyName().IsMatch(name) && File.Exists(Path.Combine(path, "SHA256SUMS"))
            let info = ReadInfo(path)
            where info?.InstallId == installId
-           select new Copy(name, info.MadeAt, new DirectoryInfo(path).EnumerateFiles().Sum(file => file.Length)),
+           select new Copy(name, info.MadeAt, new DirectoryInfo(path).EnumerateFiles().Sum(file => file.Length), info.Pictures, info.PicturesMissing),
     ];
 
     /// <summary>Usuwa niedokończone kopie po przerwanej pracy, tylko własne.</summary>

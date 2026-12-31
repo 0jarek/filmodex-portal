@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Filmodex.Api.Accounts;
 using Filmodex.Api.Http;
 using Filmodex.Data;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Api.Backups;
@@ -14,12 +15,17 @@ public static class BackupEndpoints
     public static void MapBackups(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/admin/backups").RequireAuthorization(SessionAuthentication.MainAdmin);
-        group.MapGet("", async (BackupStatus status, [FromKeyedServices(DbRole.SecretsApi)] NpgsqlDataSource secrets, TimeProvider clock, CancellationToken cancellationToken) =>
+        group.MapGet("", async (BackupStatus status, PictureLibrary pictures, [FromKeyedServices(DbRole.SecretsApi)] NpgsqlDataSource secrets, [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, TimeProvider clock, CancellationToken cancellationToken) =>
         {
             var state = await status.ReadAsync(cancellationToken);
             var fingerprint = await KeyMarks.FingerprintAsync(secrets, cancellationToken);
+            var (count, bytes, waiting) = (await catalog.QueryAsync(
+                "SELECT count(stored_at)::integer, coalesce(sum(bytes) FILTER (WHERE stored_at IS NOT NULL), 0)::bigint, (count(*) FILTER (WHERE stored_at IS NULL AND unused_since IS NULL))::integer FROM catalog.pictures",
+                row => (row.GetInt32(0), row.GetInt64(1), row.GetInt32(2)), cancellationToken)).Single();
             return new
             {
+                // Bez adresu i ścieżki, tak samo jak przy folderze kopii.
+                pictures = new { pictures.Store.Kind, pictures.Problem, count, bytes, waiting = pictures.IsMoving ? waiting : 0 },
                 settings = new
                 {
                     state.Enabled, state.Schedule.Weekday, state.Schedule.Hour, state.Schedule.Minute, state.Schedule.TimeZone,
@@ -33,9 +39,9 @@ public static class BackupEndpoints
             };
         });
         // Wyłączone kopie to decyzja administratora, więc ostrzegamy na każdym ekranie tylko przy włączonych.
-        group.MapGet("/alert", async (BackupStatus status, CancellationToken cancellationToken) =>
-            new { alert = await status.ReadAsync(cancellationToken) is { Enabled: true } state ? state.Problem : null });
-        group.MapPost("/preview", async Task<IResult> (BackupRequest request, BackupStatus status, TimeProvider clock, CancellationToken cancellationToken) =>
+        group.MapGet("/alert", async (BackupStatus status, PictureLibrary pictures, CancellationToken cancellationToken) =>
+            new { alert = await status.ReadAsync(cancellationToken) is { Enabled: true } state ? state.Problem : null, pictures = pictures.Problem });
+        group.MapPost("/preview", async Task<IResult> (BackupRequest request, BackupStatus status, [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, TimeProvider clock, CancellationToken cancellationToken) =>
         {
             if (Read(request) is not var (schedule, rotation)) return Invalid;
             var copies = (await status.RunsAsync(cancellationToken)).Where(run => run is { Status: "done", RemovedAt: null }).ToList();
@@ -45,7 +51,9 @@ public static class BackupEndpoints
             var dates = copies.Select(run => new DateTimeOffset(run.CreatedAt, TimeSpan.Zero)).ToList();
             var next = rotation.Keep([.. dates, schedule.Next(now)], schedule);
             var size = copies.MaxBy(run => run.CreatedAt)?.Bytes;
-            return Results.Ok(new { count = kept.Count, oldest = kept[^1].ToUniversalTime(), bytes = size * kept.Count, toRemove = dates.Count(date => !next.Contains(date)) });
+            // Obrazki leżą w folderze kopii raz, a nie w każdej kopii.
+            var pictures = (await catalog.QueryAsync("SELECT coalesce(sum(bytes), 0)::bigint FROM catalog.pictures WHERE stored_at IS NOT NULL", row => row.GetInt64(0), cancellationToken)).Single();
+            return Results.Ok(new { count = kept.Count, oldest = kept[^1].ToUniversalTime(), bytes = size * kept.Count + pictures, toRemove = dates.Count(date => !next.Contains(date)) });
         });
         group.MapPut("", async Task<IResult> (BackupRequest request, ClaimsPrincipal user, BackupStatus status, AuditLog audit, CancellationToken cancellationToken) =>
         {

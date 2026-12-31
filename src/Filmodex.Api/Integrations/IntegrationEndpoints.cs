@@ -42,6 +42,7 @@ public static class IntegrationEndpoints
                     ["mail"] = hasMail,
                     ["google"] = hasGoogle && google.IsAllowed,
                     ["googlePicture"] = hasGoogle && google.IsAllowed,
+                    ["s3"] = Filmodex.Pictures.PictureSettings.Kind(configuration) == "s3",
                     ["cloudflare"] = (configuration["App:Profiles"] ?? "").Split(',').Contains("tunnel"),
                 },
                 keys = Keys.Select(key => new

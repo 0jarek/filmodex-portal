@@ -174,7 +174,8 @@
     "too_many_saved_lists": "Masz już 500 zapisanych list.",
     "not_public_list": "Zgłosić można tylko listę, którą widzą wszyscy zalogowani.",
     "full_sync_recent": "Prośba już czeka albo ostatnia była mniej niż godzinę temu.",
-    "server_not_ready": "Serwer nie jest aktywny albo trwa jego pierwszy import."
+    "server_not_ready": "Serwer nie jest aktywny albo trwa jego pierwszy import.",
+    "pictures_unavailable": "Magazyn obrazków teraz nie działa. Spróbuj później."
   },
   "footer": "Filmodex {{version}} · wydanie z {{date}}",
   "nav": {
@@ -1544,6 +1545,10 @@
       "wikidata": {
         "name": "Wikidata",
         "text": "„Ekranizacje i remaki”. Portal wysyła numery tytułów w TMDB i IMDb oraz numery dzieł w Wikidacie."
+      },
+      "s3": {
+        "name": "Serwer S3",
+        "text": "Okładki i zdjęcia, gdy przy wdrożeniu wybrano S3 zamiast folderu. Portal wysyła same obrazki i klucze dostępu."
       }
     }
   },
@@ -1551,8 +1556,9 @@
     "title": "Kopie zapasowe",
     "on": "Włączone",
     "off": "Wyłączone",
-    "hint": "Portal sam zapisuje obie bazy razem z okładkami i sprawdza każdą kopię. Działa w tym czasie normalnie.",
+    "hint": "Portal sam zapisuje obie bazy i obrazki oraz sprawdza każdą kopię. Działa w tym czasie normalnie.",
     "alert": "Kopie zapasowe się nie robią.",
+    "alertPictures": "W ostatniej kopii zapasowej brakuje obrazków.",
     "open": "Zobacz dlaczego",
     "next": "Następna kopia: {{date}}.",
     "folder": "Folder kopii",
@@ -1580,6 +1586,10 @@
       "readonly": {
         "name": "Brak zapisu",
         "text": "Portal nie może pisać w tym folderze. Folder musi należeć do użytkownika z ustawienia FILMODEX_BACKUP_USER."
+      },
+      "stalled": {
+        "name": "Nie odpowiada",
+        "text": "Udział sieciowy albo dysk zawiesił się i nie odpowiada. Sprawdź serwer, na którym leżą kopie. Portal działa dalej i sam spróbuje ponownie."
       }
     },
     "keys": "Klucze zapisz osobno",
@@ -1634,9 +1644,46 @@
       "dump_failed": "Nie udało się odczytać bazy. Sprawdź na serwerze: docker compose logs backup.",
       "verify_failed": "Zapisana kopia była uszkodzona, więc portal ją usunął. Sprawdź dysk.",
       "interrupted": "Kopia została przerwana, na przykład przez wyłączenie komputera.",
-      "not_ready": "Portal jeszcze się uruchamiał. Spróbuje ponownie za godzinę."
+      "not_ready": "Portal jeszcze się uruchamiał. Spróbuje ponownie za godzinę.",
+      "folder_stalled": "Folder kopii nie odpowiada. Portal niczego nie zapisał, a starsze kopie zostały. Sprawdź serwer, na którym leżą.",
+      "stalled": "Kopia stanęła i przez dłuższy czas nic się nie zapisywało, więc portal ją przerwał. Sprawdź dysk albo serwer z folderem kopii.",
+      "pictures_missing": "Bazy są w kopii, ale brakuje w niej części obrazków. Sprawdź magazyn obrazków na dole tej strony."
     },
-    "removedList": "Usunięte przez rotację: {{count}}"
+    "removedList": "Usunięte przez rotację: {{count}}",
+    "pictures": {
+      "title": "Obrazki",
+      "works": "Działa",
+      "broken": "Nie działa",
+      "alert": "Magazyn obrazków nie działa, więc nie widać części okładek i zdjęć.",
+      "kinds": {
+        "folder": "Portal trzyma je w folderze.",
+        "s3": "Portal trzyma je na serwerze S3."
+      },
+      "size_one": "Jest {{count}} obrazek, {{size}}.",
+      "size_few": "Są {{count}} obrazki, {{size}}.",
+      "size_many": "Jest {{count}} obrazków, {{size}}.",
+      "size_other": "Jest {{count}} obrazków, {{size}}.",
+      "moving_one": "Przenoszę je z bazy danych. Został {{count}}. Portal działa w tym czasie normalnie.",
+      "moving_few": "Przenoszę je z bazy danych. Zostały {{count}}. Portal działa w tym czasie normalnie.",
+      "moving_many": "Przenoszę je z bazy danych. Zostało {{count}}. Portal działa w tym czasie normalnie.",
+      "moving_other": "Przenoszę je z bazy danych. Zostało {{count}}. Portal działa w tym czasie normalnie.",
+      "inCopy_one": "{{count}} obrazek",
+      "inCopy_few": "{{count}} obrazki",
+      "inCopy_many": "{{count}} obrazków",
+      "inCopy_other": "{{count}} obrazków",
+      "missing_one": "Brakuje {{count}} obrazka.",
+      "missing_few": "Brakuje {{count}} obrazków.",
+      "missing_many": "Brakuje {{count}} obrazków.",
+      "missing_other": "Brakuje {{count}} obrazków.",
+      "problems": {
+        "unavailable": "Magazyn nie odpowiada. Sprawdź dysk, udział sieciowy albo serwer S3. Gdy wróci, portal zauważy to sam.",
+        "denied": "Portal nie ma prawa pisać lub czytać. Sprawdź właściciela folderu albo klucze do S3.",
+        "no_bucket": "Na serwerze S3 nie ma bucketu z ustawienia FILMODEX_S3_BUCKET. Utwórz go.",
+        "full": "W magazynie brakuje miejsca. Nowe obrazki się nie zapisują.",
+        "missing": "To miejsce jest puste, a portal miał już obrazki. Dysk lub udział może być odłączony. Portal niczego tu nie zapisuje.",
+        "changed": "To magazyn innego portalu. Portal niczego tu nie zapisuje."
+      }
+    }
   },
   "rate": {
     "title": "Twoja ocena",

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Filmodex.Api.Http;
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Api.Newsletters;
@@ -13,7 +14,7 @@ public sealed record NewsletterDraft(int Version, string? Kind, NewsletterConten
 
 /// <summary>Szkice, podgląd i historia newsletterów. Wysyłką zajmuje się <see cref="NewsletterService"/>.</summary>
 public sealed class NewsletterStore(
-    [FromKeyedServices(DbRole.UserData)] NpgsqlDataSource database, [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, PublicUrl url, IConfiguration configuration)
+    [FromKeyedServices(DbRole.UserData)] NpgsqlDataSource database, [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, PictureLibrary pictures, PublicUrl url, IConfiguration configuration)
 {
     public const int MaxTitles = 1000;
     private const int MaxSubject = 200;
@@ -165,8 +166,10 @@ public sealed class NewsletterStore(
             $"SELECT t.* FROM user_data.newsletters n CROSS JOIN LATERAL (SELECT {NewsletterTitle.Columns} FROM user_data.newsletter_news(n.titles, n.since, n.until, user_data.newsletter_servers($2), n.show_max)) t WHERE n.newsletter_id = $1",
             NewsletterTitle.Read, cancellationToken, id, person is { } one ? one : (object?)null);
         var covers = titles.Select(title => title.Cover).OfType<string>().Distinct().ToArray();
-        var posters = (await catalog.QueryAsync("SELECT sha256, data FROM catalog.covers WHERE sha256 = ANY ($1) AND data IS NOT NULL", row => (row.GetString(0), row.GetFieldValue<byte[]>(1)), cancellationToken, new object[] { covers }))
-            .ToDictionary(row => row.Item1, row => SafeImage.ToMail(row.Item2, NewsletterPage.PosterWidth, NewsletterPage.PosterHeight));
+        var posters = new Dictionary<string, byte[]?>();
+        foreach (var (cover, picture) in await catalog.QueryAsync("SELECT sha256, picture FROM catalog.covers WHERE sha256 = ANY ($1) AND picture IS NOT NULL",
+            row => (row.GetString(0), row.GetString(1)), cancellationToken, new object[] { covers }))
+            posters[cover] = await pictures.ReadAsync(picture, cancellationToken) is { } webp ? SafeImage.ToMail(webp, NewsletterPage.PosterWidth, NewsletterPage.PosterHeight) : null;
         var settings = $"{url.Value}/account#newsletter";
         var (html, text) = NewsletterPage.Render(body, letter.OwnHtml, titles, language, written, configuration["App:Name"] ?? "", url.Value, settings, settings,
             title => title.Cover is { } cover && posters.GetValueOrDefault(cover) is { } picture ? $"data:image/jpeg;base64,{Convert.ToBase64String(picture)}" : null);

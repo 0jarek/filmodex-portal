@@ -1,5 +1,5 @@
 #!/bin/sh
-# Odtwarza obie bazy z folderu utworzonego przez backup.sh. Obecne dane portalu zostaną zastąpione.
+# Odtwarza obie bazy i obrazki z folderu utworzonego przez backup.sh albo przez panel. Obecne dane portalu zostaną zastąpione.
 # Użycie: scripts/restore.sh backup/filmodex-RRRRMMDD-GGMMSS [--tak] [--bez-kopii]
 #   --tak        nie pyta o zgodę
 #   --bez-kopii  nie zapisuje wcześniej kopii obecnych danych (gdy obecna baza jest uszkodzona)
@@ -133,6 +133,13 @@ SQL
 swapped=1
 sql -c "DROP DATABASE zastapiona WITH (FORCE)" -c "DROP DATABASE zastapiona_secrets WITH (FORCE)"
 
+# Starsza kopia ma obrazki w bazie. Wtedy ten krok tylko przygotowuje magazyn, a portal przeniesie je sam po starcie.
+echo "Odtwarzam obrazki."
+pictures=1
+docker compose run --rm migrations >/dev/null 2>&1 || fail "bazy są odtworzone, ale nie udało się ich dostosować do tej wersji portalu. Sprawdź: docker compose run --rm migrations"
+sh scripts/pictures.sh restore "$copy" || pictures=0
+
 echo "Uruchamiam portal."
 docker compose up -d --wait >/dev/null 2>&1 || fail "dane są odtworzone, ale portal nie wystartował. Sprawdź: docker compose logs"
+[ "$pictures" = 1 ] || echo "UWAGA: bazy są odtworzone, ale obrazki nie. Gdy magazyn będzie działał, uruchom: scripts/pictures.sh restore $copy" >&2
 echo "Gotowe. Wszyscy muszą zalogować się ponownie, a serwery Jellyfin same uzupełnią dane."

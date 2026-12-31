@@ -46,7 +46,7 @@ public sealed class LibraryOverview(
             WITH here AS MATERIALIZED (SELECT DISTINCT library_id, type, media_id FROM availability.copies WHERE instance_id = $1 AND type <> 'episode' AND removed_at IS NULL AND media_id IS NOT NULL),
             titles AS MATERIALIZED (
                 SELECT h.library_id, h.type, h.media_id, NOT EXISTS (SELECT FROM catalog.media_details d WHERE d.media_id = h.media_id AND d.overview IS NOT NULL) AS no_overview,
-                    NOT EXISTS (SELECT FROM catalog.media m JOIN catalog.covers c ON c.sha256 = m.cover_sha256 WHERE m.media_id = h.media_id AND c.data IS NOT NULL) AS no_cover
+                    NOT EXISTS (SELECT FROM catalog.media m JOIN catalog.covers c ON c.sha256 = m.cover_sha256 WHERE m.media_id = h.media_id AND c.picture IS NOT NULL) AS no_cover
                 FROM here h)
             SELECT library_id, type, count(DISTINCT media_id) FILTER (WHERE no_overview)::int, count(DISTINCT media_id) FILTER (WHERE no_cover)::int
             FROM titles GROUP BY GROUPING SETS ((library_id, type), (type))
@@ -54,7 +54,7 @@ public sealed class LibraryOverview(
         // O okładki prosimy jeden serwer na film, więc suma dotyczy tylko tych, które ma przysłać ten.
         var covers = catalog.QueryAsync(
             """
-            SELECT count(*)::int, count(*) FILTER (WHERE c.data IS NOT NULL)::int, count(*) FILTER (WHERE c.sha256 IS NOT NULL AND c.data IS NULL)::int
+            SELECT count(*)::int, count(*) FILTER (WHERE c.picture IS NOT NULL)::int, count(*) FILTER (WHERE c.sha256 IS NOT NULL AND c.picture IS NULL)::int
             FROM (SELECT DISTINCT cover_sha256 FROM catalog.media WHERE cover_instance_id = $1 AND cover_sha256 IS NOT NULL) m
             LEFT JOIN catalog.covers c ON c.sha256 = m.cover_sha256
             """, row => new { total = row.GetInt32(0), ready = row.GetInt32(1), rejected = row.GetInt32(2) }, cancellationToken, instanceId);

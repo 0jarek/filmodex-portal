@@ -18,7 +18,8 @@ docker compose up -d --build --wait
 |---|---|
 | `src/Filmodex.Api` | API for the web page and the plugin |
 | `src/Filmodex.Worker` | background work: import in `Import/`, e-mail in `Mail/`, TMDB data in `Vod/`, TVDB episode lists in `Tvdb/`, IMDb and MDBList ratings in `Ratings/`, Wikidata adaptations in `Adaptations/` |
-| `src/Filmodex.Backup` | automatic backups of both databases, a separate container |
+| `src/Filmodex.Backup` | automatic backups of both databases and pictures, a separate container |
+| `src/Filmodex.Pictures` | the only place that writes, reads and deletes picture files: a folder or S3 |
 | `src/Filmodex.Migrations` | migrations of both databases, SQL files in `Scripts/` |
 | `src/Filmodex.Data` | database roles and connections |
 | `src/Filmodex.Images` | checking and resizing images |
@@ -272,15 +273,26 @@ Mark an expensive endpoint with `LoadAttribute`. `RateLimiter` counts attempts a
 | `front` | web page and API | no |
 | `edge` | web page and `cloudflared` | no |
 | `published` | web page, only for the port on this computer | no |
-| `outbound` | worker: e-mail, TMDB, TVDB, `datasets.imdbws.com`, `api.mdblist.com` and `query.wikidata.org` | yes |
+| `outbound` | worker: e-mail, TMDB, TVDB, `datasets.imdbws.com`, `api.mdblist.com`, `query.wikidata.org` and the S3 server | yes |
+| `storage` | API and backups: the S3 server | only with `FILMODEX_S3_OFFLINE=false` |
 | `google` | API | only with `FILMODEX_API_OFFLINE=false` |
 | `tunnel` | `cloudflared` | yes, only with the tunnel |
 
 Add **a new place on the Internet** to `traffic` in `GET /api/admin/integrations`, to the dictionaries and to the table in `docs/ADMINISTRATOR.md` and `docs/pl/ADMINISTRATOR.md`. The smoke test checks that the database, API, web page and backups have no way out.
 
+## Pictures
+
+A file is named after the hash of its contents and never changes. The database has its entry (`catalog.pictures`), and tables with pictures point to that entry with a foreign key.
+
+- **Save a new picture through `PictureLibrary.SaveAsync`**, then point to the hash it returns. The column must have a foreign key to `catalog.pictures` and be listed in `catalog.mark_unused_pictures()`. Without the key, the clean-up deletes a file that is in use.
+- **Serve it through `PictureReply`**, after checking access. `SmallPictures` gives small pictures inside an answer.
+- **`PictureKeeper` in the API** moves old pictures out of the database, cleans up, and once a day compares the storage with the database.
+- A folder can hang forever (NFS), so every operation on it goes through `WorkLane`, and in the backup process through `Progress`. Do not call `File` directly.
+- The columns `old_image` keep pictures from before migration 0054 that have not been moved yet.
+
 ## Backup and restore
 
-`src/Filmodex.Backup` makes backups according to the settings in the panel, and `scripts/backup.sh` manual ones. The format is the same, and a backup from the panel also has `portal.json`. `scripts/restore.sh` restores both. The backup process does not see the keys: the API and the worker save their hashes in the database. A new table goes into the backup by itself. **If it stores something that should not return after going back in time** (sessions, one-time links, queues), add its clean-up in `restore.sh`.
+`src/Filmodex.Backup` makes backups according to the settings in the panel, and `scripts/backup.sh` manual ones. The format is the same, and a backup from the panel also has `portal.json`. `scripts/restore.sh` restores both. Pictures lie next to the backups, in the shared folder `obrazki`, and each backup has a list of its own. They are copied after the database and deleted only when no list mentions them. The backup process does not see the encryption keys: the API and the worker save their hashes in the database. A new table goes into the backup by itself. **If it stores something that should not return after going back in time** (sessions, one-time links, queues), add its clean-up in `restore.sh`.
 
 ## Web code
 

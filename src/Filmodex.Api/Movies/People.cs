@@ -1,11 +1,10 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Filmodex.Api.Accounts;
 using Filmodex.Api.Http;
 using Filmodex.Api.Personal;
 using Filmodex.Data;
-using Microsoft.Net.Http.Headers;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Api.Movies;
@@ -232,7 +231,7 @@ public sealed class People(
         return true;
     }
 
-    /// <summary>Zdjęcie wraca bez pobierania, bo jego plik nadal jest w bazie. False, gdy nie było oznaczenia.</summary>
+    /// <summary>Zdjęcie wraca bez pobierania, bo jego plik nadal jest w portalu. False, gdy nie było oznaczenia.</summary>
     public async Task<bool> UndoWrongAsync(int personId, CancellationToken cancellationToken) =>
         await catalog.ExecuteAsync("DELETE FROM catalog.wrong_photos WHERE person_id = $1", cancellationToken, personId) > 0;
 
@@ -259,13 +258,10 @@ public static class PeopleEndpoints
         app.MapGet("/api/people", async Task<IResult> (ClaimsPrincipal user, People people, CancellationToken cancellationToken, string? name = null, string? lang = null) =>
             People.IsName(name) && await people.ByNameAsync(user.Id(), name!.Trim(), lang, cancellationToken) is { } person ? Results.Ok(person) : NotFound);
         foreach (var (path, view) in new[] { ("photo", "catalog.person_photos"), ("face", "catalog.faces") })
-            app.MapGet("/api/people/{personId:int}/" + path, async Task<IResult> (HttpContext context, int personId, [FromKeyedServices(DbRole.Search)] NpgsqlDataSource database) =>
+            app.MapGet("/api/people/{personId:int}/" + path, async Task<IResult> (HttpContext context, int personId, [FromKeyedServices(DbRole.Search)] NpgsqlDataSource database, PictureLibrary pictures) =>
             {
-                var photos = await database.QueryAsync($"SELECT data FROM {view} WHERE person_id = $1 AND data IS NOT NULL", row => row.GetFieldValue<byte[]>(0), context.RequestAborted, personId);
-                if (photos.Count == 0) return new ApiError(404, "not_found", "Nie ma takiego zdjęcia.");
-                // Tak jak przy okładkach: przeglądarka za każdym razem pyta portal, czy jej kopia jest aktualna.
-                context.Response.Headers.CacheControl = "private, no-cache";
-                return Results.Bytes(photos[0], "image/webp", entityTag: new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(photos[0]))}\""));
+                var photos = await database.QueryAsync($"SELECT picture FROM {view} WHERE person_id = $1 AND picture IS NOT NULL", row => row.GetString(0), context.RequestAborted, personId);
+                return await PictureReply.SendAsync(context, pictures, photos.FirstOrDefault(), "Nie ma takiego zdjęcia.");
             }).WithMetadata(new LoadAttribute(Load.Cover));
         app.MapPost("/api/people/faces", async Task<IResult> (FacesRequest request, ClaimsPrincipal user, People people, CancellationToken cancellationToken) =>
             request.PersonIds is { Length: >= 1 and <= People.MaxFaces } ids ? Results.Ok(await people.FacesAsync(user.Id(), ids, cancellationToken))

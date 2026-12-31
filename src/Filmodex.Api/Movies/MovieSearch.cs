@@ -64,7 +64,7 @@ public sealed partial class MovieSearch([FromKeyedServices(DbRole.Search)] Npgsq
 
     /// <summary>Adres okładki albo null, gdy plugin jeszcze jej nie przysłał.</summary>
     public const string Cover =
-        "(SELECT '/api/covers/' || c.sha256 FROM catalog.covers c WHERE c.sha256 = m.cover_sha256 AND c.data IS NOT NULL)";
+        "(SELECT '/api/covers/' || c.sha256 FROM catalog.covers c WHERE c.sha256 = m.cover_sha256 AND c.picture IS NOT NULL)";
 
     private const string VisibleCopies =
         "availability.visible_copies($1) v JOIN availability.copies c ON c.instance_id = v.instance_id AND c.copy_id = v.copy_id";

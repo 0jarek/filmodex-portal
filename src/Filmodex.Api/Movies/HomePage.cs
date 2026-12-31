@@ -45,7 +45,7 @@ public static class HomePage
         // Wyróżniamy najświeższy tytuł z okładką i opisem, a gdy takiego nie ma, najnowszy w katalogu, najlepiej z serwera tej osoby.
         Guid[] fresh = [.. found.Take(2).SelectMany(section => section.Items).OrderByDescending(item => item.AddedAt).Select(item => item.MediaId)];
         const string Presentable = """
-            SELECT m.media_id FROM catalog.media m JOIN catalog.covers c ON c.sha256 = m.cover_sha256 AND c.data IS NOT NULL
+            SELECT m.media_id FROM catalog.media m JOIN catalog.covers c ON c.sha256 = m.cover_sha256 AND c.picture IS NOT NULL
             WHERE m.hidden_at IS NULL AND NOT m.from_tmdb AND EXISTS (SELECT FROM catalog.media_details d WHERE d.media_id = m.media_id AND d.overview <> '')
             """;
         // Cały katalog przeglądamy dopiero wtedy, gdy żadna z nowości się nie nadaje.

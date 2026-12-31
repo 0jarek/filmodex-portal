@@ -62,10 +62,10 @@ done
 echo "OK: baza, api, worker, web i kopie bez roota i zbędnych uprawnień, system plików tylko do odczytu, limit pamięci, rotacja logów"
 
 secrets="$(compose exec -T worker ls /run/secrets | sort | tr '\n' ' ')"
-[ "$secrets" = "db_availability db_catalog db_secrets_worker worker_encryption_key " ] || fail "sekrety workera: $secrets"
+[ "$secrets" = "db_availability db_catalog db_secrets_worker s3_access_key s3_secret_key worker_encryption_key " ] || fail "sekrety workera: $secrets"
 secrets="$(compose exec -T api ls /run/secrets)" || fail "nie widać sekretów API"
 echo "$secrets" | grep -qE 'migrator|superuser|worker' && fail "API ma cudzy sekret"
-[ "$(compose exec -T backup ls /run/secrets)" = db_backup ] || fail "proces kopii ma cudzy sekret"
+[ "$(compose exec -T backup ls /run/secrets | tr '\n' ' ')" = "db_backup s3_access_key s3_secret_key " ] || fail "proces kopii ma cudzy sekret"
 compose exec -T web getent hosts db >/dev/null && fail "WWW widzi bazę"
 echo "OK: każdy kontener ma tylko swoje sekrety, a WWW nie widzi bazy"
 
@@ -241,6 +241,10 @@ for made in "$copy" "$auto"; do
 done
 rm "$FILMODEX_SECRETS_DIR/zrzut.sql"
 echo "OK: kopia tylko dla właściciela, bez kluczy i bez biografii"
+[ -s "$copy/obrazki.sha256" ] && [ -s "$auto/obrazki.sha256" ] || fail "kopia nie ma listy obrazków"
+(cd "$FILMODEX_BACKUP_DIR" && sha256sum --check --quiet "$copy/obrazki.sha256" "$auto/obrazki.sha256") || fail "obrazki w kopii"
+[ "$(compose exec -T db psql -qAt -U postgres filmodex -c "SELECT count(*) FROM catalog.pictures WHERE stored_at IS NULL")" = 0 ] || fail "obrazki, których nie ma w magazynie"
+echo "OK: obrazki są obok kopii i mają dobre skróty"
 step after_backup
 
 cp -r "$copy" "$FILMODEX_BACKUP_DIR/uszkodzona"
@@ -253,6 +257,7 @@ echo "OK: uszkodzona kopia odrzucona, dane i portal bez zmian"
 
 # Dalej używamy kopii z panelu, bo skrypt ma ją odtworzyć tak samo jak swoją.
 cp -r "$auto" "$FILMODEX_SECRETS_DIR/odlozona"
+cp -r "$FILMODEX_BACKUP_DIR/obrazki" "$FILMODEX_SECRETS_DIR/obrazki"
 copy="$FILMODEX_SECRETS_DIR/odlozona"
 sleep 1 && sh scripts/backup.sh >/dev/null && sleep 1 && FILMODEX_BACKUP_KEEP=3 sh scripts/backup.sh >/dev/null
 [ "$(ls -d "$FILMODEX_BACKUP_DIR"/filmodex-* | wc -l)" = 4 ] && [ -d "$auto" ] && [ -d "$FILMODEX_BACKUP_DIR/uszkodzona" ] || fail "rotacja kopii"
@@ -265,6 +270,9 @@ sh scripts/init-secrets.sh >/dev/null
 sh scripts/restore.sh "$copy" --tak 2>&1 | grep -q 'inne klucze' || fail "przyjęto kopię z innymi kluczami"
 mv "$FILMODEX_SECRETS_DIR/klucz" "$FILMODEX_SECRETS_DIR/api_encryption_keys"
 sh scripts/restore.sh "$copy" --tak || fail "odtworzenie"
+restored="$(compose exec -T api find /pictures -name '*.webp' | wc -l)"
+[ "$restored" -ge "$(wc -l <"$copy/obrazki.sha256")" ] && [ "$restored" -gt 0 ] || fail "po odtworzeniu brakuje obrazków: $restored"
+echo "OK: obrazki wróciły z kopii"
 # Atrapa TMDB jest potrzebna jeszcze raz, bo biografii w kopii nie ma.
 start_tmdb
 # Kopia powstała, gdy atrapy już nie było, więc pamięta przerwę po nieudanych pytaniach.

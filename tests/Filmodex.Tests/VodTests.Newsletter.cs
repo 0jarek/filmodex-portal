@@ -78,7 +78,7 @@ public sealed partial class VodTests
         // Plakat: w mailu ma być mały JPEG dołączony do wiadomości.
         var cover = new string('c', 64);
         var webp = (await SafeImage.ConvertAsync(Image(400, 600), new ImageLimits(400, 600, 50, 5000), Cancel))!;
-        await _database.RunAsync(DbRole.Catalog, $"INSERT INTO catalog.covers (sha256, data) VALUES ('{cover}', '\\x{Convert.ToHexString(webp)}')");
+        await _database.RunAsync(DbRole.Catalog, $"INSERT INTO catalog.covers (sha256, picture) VALUES ('{cover}', '{await _database.Pictures().SaveAsync(webp, Cancel)}')");
         await _database.RunAsync(DbRole.Catalog, $"UPDATE catalog.media SET cover_sha256 = '{cover}' WHERE media_id = '{titles[0]}'");
 
         var (ola, olaId, olaMail) = await MailPersonAsync();

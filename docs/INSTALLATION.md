@@ -95,6 +95,49 @@ You change it with the `FILMODEX_PUBLIC_URL` line, usually when making the porta
 - **Google:** add the new return address in Google Cloud. You will find it in **Settings**, under **Google sign-in**.
 - **Links** in earlier e-mails lead to the old address, and everyone has to sign in again.
 
+## Where the portal keeps pictures
+
+Covers, posters, photos of people, logos and avatars are kept in files, not in the database. **Without any settings** they go to a Docker volume on this computer and there is nothing to do. With 10,000 covers they take about 1 GB.
+
+It is best to choose the place before the first start. Changing it on a working portal is described in [ADMINISTRATOR.md](ADMINISTRATOR.md), **Pictures**.
+
+**Your own folder**, for example on another disk. Create it and make yourself the owner:
+
+```
+sudo mkdir -p /mnt/disk/filmodex-pictures
+sudo chown "$(id -u):$(id -g)" /mnt/disk/filmodex-pictures
+chmod 750 /mnt/disk/filmodex-pictures
+```
+
+In the `.env` file enter the folder and the numbers shown by `id -u` and `id -g`. `FILMODEX_BACKUP_USER` must have the same numbers, otherwise backups cannot read the pictures:
+
+```
+FILMODEX_PICTURES_DIR=/mnt/disk/filmodex-pictures
+FILMODEX_PICTURES_USER=1000:1000
+```
+
+**An NFS share** works the same way. Mount it as described in **Where to keep backups**, with the options `nofail` and `softerr`. When the share disappears, the portal keeps working and shows a placeholder instead of covers. **Containers cannot be started, however, while the mounted share does not respond.** If the NAS stays off for long, detach the share with `sudo umount -l /mnt/folder` and type `docker compose up -d --wait`.
+
+**An S3 server**, also one in your home network. Create a private bucket only for the portal, and keys that may list, read, write and delete in that bucket. Then:
+
+1. Put the keys in the files `secrets/s3_access_key` and `secrets/s3_secret_key`. `sh scripts/init-secrets.sh` creates the files.
+2. Add to `.env`:
+
+   ```
+   FILMODEX_PICTURES=s3
+   FILMODEX_S3_URL=http://192.168.1.20:9000
+   FILMODEX_S3_BUCKET=filmodex
+   FILMODEX_S3_OFFLINE=false
+   ```
+
+   If the server uses a region other than `us-east-1`, also add `FILMODEX_S3_REGION`.
+
+- **`FILMODEX_S3_OFFLINE=false` lets the API and backups leave the container networks.** Without it they cannot reach the S3 server.
+- An address with `http://` is not encrypted. Use it only in your home network.
+- The browser never connects to S3. The portal serves the pictures, only to signed-in people.
+
+If something is entered incorrectly, the portal does not start. `docker compose logs --tail 20 api` shows the reason, in Polish.
+
 ## Backup
 
 **You need two things, kept separately.** Guard the database backup too: it contains users' e-mail addresses and watchlists. Together with the keys it also reveals the saved mail password and server secrets.
@@ -107,7 +150,7 @@ You change it with the `FILMODEX_PUBLIC_URL` line, usually when making the porta
 
    Without the first two **a database backup cannot be restored**. You do not need the rest of the `secrets` folder, because it can be created again.
 
-2. **Databases, automatically.** The portal makes backups, checks them and deletes old ones by itself. Point it to a place, then turn backups on in the panel.
+2. **Databases and pictures, automatically.** The portal makes backups, checks them and deletes old ones by itself. Point it to a place, then turn backups on in the panel.
 
 ### Where to keep backups
 
@@ -149,7 +192,7 @@ UUID=enter-the-number  /mnt/backups  exfat  nofail,uid=1000,gid=1000,umask=077  
 192.168.1.20:/volume1/filmodex  /mnt/backups  nfs  nofail,_netdev,softerr,timeo=100,retrans=3  0  0
 ```
 
-With `softerr`, a backup ends with an error when the network is lost, instead of waiting forever.
+With `softerr`, a backup quickly ends with an error when the network is lost. Without it, the portal stops a backup after 10 minutes without progress.
 
 **SMB share (Windows, Samba, NAS).** Install the `cifs-utils` package. Keep the password in a file outside the `filmodex-portal` folder, so that it does not end up in Git or in a copy. Create it with `sudo nano /etc/filmodex-smb`:
 
@@ -179,6 +222,13 @@ An SMB share does not know Linux permissions, so this line gives the owner and t
 
 The rules and warnings are described in [ADMINISTRATOR.md](ADMINISTRATOR.md), **Backups**.
 
+### What is in the backup folder
+
+- `filmodex-YYYYMMDD-HHMMSS`: one backup of both databases, with the list of its pictures in the file `obrazki.sha256`.
+- `obrazki` (pictures): the pictures of all backups, each saved once. The next backup only adds new ones. The portal deletes those that no backup needs any more.
+
+**When you move a backup elsewhere, take the `obrazki` folder too** and put it next to it. The database backup alone is enough to restore the data, but without pictures.
+
 ### Manual backup
 
 This command makes a backup right away, even when the panel does not work:
@@ -206,7 +256,7 @@ sh scripts/restore.sh backup/filmodex-20261226-030000
    mkdir secrets
    ```
 
-3. Add your `.env` file and the backup folder, then type:
+3. Add your `.env` file, the backup folder and the `obrazki` folder that lies next to it, then type:
 
    ```
    sh scripts/init-secrets.sh
@@ -216,6 +266,8 @@ sh scripts/restore.sh backup/filmodex-20261226-030000
 
 After restoring:
 
+- Pictures return to the place set in `.env`, also when it differs from the one the backup was made from. Backups from earlier versions of the portal work too: their pictures are in the database, and the portal moves them to files by itself.
+- If the script says that the pictures were not restored ("obrazki nie"), check the place for pictures and run the `scripts/pictures.sh restore` command it shows. The data does not need to be restored again.
 - Everyone signs in again. Passwords and second steps are as they were on the day of the backup.
 - Jellyfin servers connect by themselves and send all movies again. Only a server connected or reconnected after the backup must be connected once more.
 - **Accounts deleted after the backup come back.** Delete them again.
@@ -235,6 +287,12 @@ docker compose up -d --wait
 ```
 
 Write down the version shown by `git describe`. You can return to it. `init-secrets.sh` only adds missing keys. Your `secrets` and `backup` folders and the `.env` file stay as they are.
+
+When moving to the version that keeps pictures outside the database:
+
+- **Run `sh scripts/init-secrets.sh` first.** Without the new, empty files for S3 keys the portal will not start.
+- Pictures move by themselves in the background. With 10,000 covers it takes a few minutes and the portal works normally. **Backups** shows the progress, and the database shrinks at the end.
+- During the move you need as much free space as the pictures take.
 
 Changes to the database structure happen by themselves.
 

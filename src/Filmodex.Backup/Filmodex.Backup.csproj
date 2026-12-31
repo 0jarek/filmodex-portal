@@ -4,5 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Filmodex.Data/Filmodex.Data.csproj" />
+    <ProjectReference Include="../Filmodex.Pictures/Filmodex.Pictures.csproj" />
   </ItemGroup>
 </Project>

@@ -336,7 +336,7 @@ Osoby łączą swoje konta same, opis jest w [podręczniku użytkownika](UZYTKOW
 
 ## Okładki
 
-Portal sam prosi pluginy o brakujące okładki. Po imporcie mogą się więc pojawić z opóźnieniem. Zapisuje je zmniejszone (najwyżej 600 na 900 pikseli) w bazie, więc są też w kopii zapasowej. Okładki widzą tylko zalogowani.
+Portal sam prosi pluginy o brakujące okładki. Po imporcie mogą się więc pojawić z opóźnieniem. Zapisuje je zmniejszone (najwyżej 600 na 900 pikseli), a kopia zapasowa je obejmuje. Okładki widzą tylko zalogowani.
 
 ## Zakres importu
 
@@ -449,11 +449,12 @@ Na dole tego ekranu widać, z czym łączy się portal i co jest teraz włączon
 | MDBList: `api.mdblist.com` | worker | gdy jest klucz MDBList, przy otwarciu lub dodaniu tytułu, a także przy sprawdzaniu klucza | klucz i numery tytułów w TMDB lub IMDb |
 | Wikidata: `query.wikidata.org` | worker | gdy główny administrator włączy ekranizacje i remaki: raz na około 60 dni o każdy tytuł | numery tytułów z katalogu w TMDB i IMDb oraz numery dzieł w Wikidacie |
 | Twój serwer poczty | worker | gdy jest co wysłać | login i hasło skrzynki, adres odbiorcy, treść wiadomości |
+| Serwer S3 z ustawienia `FILMODEX_S3_URL` | API, worker i kopie | tylko gdy obrazki są w S3 | obrazki i podpis zrobiony kluczem |
 | Google: `accounts.google.com` i adresy, które Google poda | API | tylko gdy ktoś loguje się przez Google | identyfikator i sekret klienta, jednorazowy kod |
 | Zdjęcia kont Google: `lh3.googleusercontent.com` | worker | gdy ktoś wybierze zdjęcie z Google jako avatar, a potem przy jego logowaniu przez Google, najwyżej raz dziennie | tylko adres zdjęcia |
 | Cloudflare | `cloudflared` | tylko przy włączonym tunelu | cały ruch między Internetem a portalem |
 
-- **Baza, WWW i kopie nigdy nie wychodzą do Internetu.** API wychodzi tylko po wpisaniu `FILMODEX_API_OFFLINE=false`. Pilnują tego osobne sieci kontenerów, a nie samo ustawienie w panelu.
+- **Baza i WWW nigdy nie wychodzą do Internetu.** API wychodzi tylko po wpisaniu `FILMODEX_API_OFFLINE=false` (logowanie przez Google) albo `FILMODEX_S3_OFFLINE=false` (obrazki w S3), a kopie tylko po tym drugim. Pilnują tego osobne sieci kontenerów, a nie samo ustawienie w panelu.
 - **Przeglądarka łączy się tylko z portalem.** Okładki, logotypy i kroje pisma pochodzą z niego. Wyjątkiem są linki, które ktoś sam kliknie, i logowanie przez Google, które otwiera stronę Google.
 - Portal nie sprawdza aktualizacji i nie wysyła statystyk. Przy instalacji i aktualizacji składniki pobiera Docker na Twoim komputerze.
 - Kopie na udziale sieciowym wysyła Twój komputer, a nie portal.
@@ -784,6 +785,8 @@ Gdy włączone kopie się nie robią, ostrzeżenie widać na każdym ekranie gł
 |---|---|
 | Folder jest niedostępny | Podłącz dysk lub udział. Portal zauważy go sam w ciągu kilkunastu minut. Jeśli nie, wpisz `docker compose up -d --force-recreate --wait backup` |
 | Inny folder | Jeśli zmiana jest celowa, wybierz **Użyj tego folderu** |
+| Kopia stanęła albo folder nie odpowiada | Sprawdź NAS lub dysk. Portal przerywa kopię po 10 minutach bez postępu, a starsze kopie zostają |
+| W kopii brakuje obrazków | Bazy są zapisane. Sprawdź **Obrazki** na dole tego ekranu i zrób kopię jeszcze raz |
 | Brak zapisu | Popraw właściciela folderu albo `FILMODEX_BACKUP_USER` w `.env` |
 | Brakuje miejsca | Zostaw mniej kopii albo wskaż większy dysk. Stare kopie są bezpieczne, bo portal usuwa je dopiero po udanej nowej |
 | Kopie są na tym samym dysku co baza | Wskaż inny dysk. Portal rozpoznaje to tylko dla dysków w tym komputerze, więc brak ostrzeżenia nie jest gwarancją |
@@ -794,6 +797,55 @@ Gdy włączone kopie się nie robią, ostrzeżenie widać na każdym ekranie gł
 W kopii nie ma kluczy, a bez nich nie da się jej odtworzyć. Panel przypomina o tym, dopóki nie potwierdzisz, że masz je zapisane osobno. Po zmianie kluczy przypomni znowu.
 
 Kopii nie można pobrać ani odtworzyć z panelu. Dzięki temu ktoś, kto przejmie konto administratora, nie zabierze całej bazy.
+
+## Obrazki
+
+Okładki, zdjęcia, logotypy i avatary są w folderze albo na serwerze S3. Miejsce wybiera się w `.env`, co opisuje [INSTALACJA.md](INSTALACJA.md#gdzie-portal-trzyma-obrazki). Jego stan jest na dole ekranu **Kopie zapasowe**.
+
+- **Gdy magazyn nie działa, portal działa dalej.** Zamiast okładek widać zastępczą grafikę, a główny administrator ma ostrzeżenie na każdym ekranie. Po powrocie magazynu wszystko wraca samo w ciągu pół minuty.
+- **Nie usuwaj pliku `filmodex.txt`** z miejsca na obrazki. Po nim portal poznaje swój magazyn i nie zapisuje niczego w pustym folderze po odłączonym dysku.
+- **Nieużywane obrazki znikają po dobie.** Dotyczy to też usuniętego avatara: nikt go już nie widzi, ale plik istnieje jeszcze do następnego dnia, a w kopiach dłużej.
+- **Zgubione pliki** portal znajduje raz na dobę. Okładki, plakaty, zdjęcia i logotypy pobiera jeszcze raz. Avatarów, ikon serwerów i własnych znaków ocen nie da się pobrać, więc wracają domyślne.
+
+| Co widzisz | Co zrobić |
+|---|---|
+| Magazyn nie odpowiada | Sprawdź dysk, NAS albo serwer S3 |
+| Brak praw | Popraw właściciela folderu, `FILMODEX_PICTURES_USER` albo klucze S3 |
+| Nie ma bucketu | Utwórz go na serwerze S3 |
+| Puste miejsce | Podłącz dysk lub udział. Jeśli obrazki naprawdę zginęły, odtwórz je z kopii: `sh scripts/pictures.sh restore backup/filmodex-20261226-030000` |
+| Magazyn innego portalu | Popraw folder lub bucket w `.env` |
+
+### Przeniesienie obrazków do S3 albo z powrotem
+
+1. Zrób kopię zapasową.
+2. Wpisz klucze i ustawienia S3 według [INSTALACJA.md](INSTALACJA.md#gdzie-portal-trzyma-obrazki), ale **jeszcze bez linii `FILMODEX_PICTURES=s3`**. Potem:
+
+   ```
+   docker compose up -d --wait
+   sh scripts/pictures.sh copy folder s3
+   ```
+
+   Portal działa w tym czasie normalnie. Przerwane polecenie uruchom ponownie, a zacznie od miejsca przerwania.
+3. Dopisz `FILMODEX_PICTURES=s3` i przełącz portal. Drugie polecenie dokopiuje to, co przybyło w międzyczasie:
+
+   ```
+   docker compose up -d --wait
+   sh scripts/pictures.sh copy folder s3
+   ```
+
+4. Gdy wszystko działa przez kilka dni, usuń stare pliki: `sh scripts/pictures.sh delete folder`. Polecenie odmówi, jeśli czegoś brakuje w nowym miejscu.
+
+Z powrotem robi się to samo: `copy s3 folder`, zmiana na `FILMODEX_PICTURES=folder`, na końcu `delete s3`.
+
+### Zmiana folderu na inny
+
+Utwórz nowy, pusty folder według [INSTALACJA.md](INSTALACJA.md#gdzie-portal-trzyma-obrazki), a potem skopiuj do niego obrazki:
+
+```
+docker compose cp api:/pictures/. /mnt/dysk/filmodex-obrazki
+```
+
+Wpisz `FILMODEX_PICTURES_DIR` i `FILMODEX_PICTURES_USER` do `.env`, a potem `docker compose up -d --wait`. Obrazki dodane w trakcie kopiowania portal pobierze jeszcze raz sam. Avatary zmienione w tym czasie wrócą do domyślnych.
 
 ## Dziennik zdarzeń
 

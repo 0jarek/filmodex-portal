@@ -1,4 +1,5 @@
 using Filmodex.Data;
+using Filmodex.Pictures;
 using Filmodex.Worker.Adaptations;
 using Filmodex.Worker.Mail;
 using Filmodex.Worker.Ratings;
@@ -11,7 +12,7 @@ namespace Filmodex.Worker;
 /// <summary>Składa pobieranie danych z TMDB i TVDB. Każda usługa ma własny klucz, stan, kolejkę i pętlę, a limiter pilnuje tempa każdej osobno.</summary>
 public sealed class Sources(
     [FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, [FromKeyedServices(DbRole.Availability)] NpgsqlDataSource availability,
-    [FromKeyedServices(DbRole.SecretsWorker)] NpgsqlDataSource secrets, WorkerKey workerKey, IConfiguration configuration, TmdbLimiter limiter, ILoggerFactory logs) : IDisposable
+    [FromKeyedServices(DbRole.SecretsWorker)] NpgsqlDataSource secrets, PictureLibrary pictures, WorkerKey workerKey, IConfiguration configuration, TmdbLimiter limiter, ILoggerFactory logs) : IDisposable
 {
     private readonly TmdbClient _tmdb = new(configuration);
     private readonly TvdbClient _tvdb = new(configuration);
@@ -29,7 +30,7 @@ public sealed class Sources(
 
     public PremiereFinder Premieres() => new(catalog, _tmdbKey, _tmdb, limiter, _tmdbState, logs.CreateLogger<PremiereFinder>()) { PlanEvery = PlanEvery == default ? default : TimeSpan.FromMinutes(1) };
 
-    public PhotoProcessor Photos(PhotoTable table) => new(table, catalog, limiter, configuration, logs.CreateLogger<PhotoProcessor>());
+    public PhotoProcessor Photos(PhotoTable table) => new(table, catalog, pictures, limiter, configuration, logs.CreateLogger<PhotoProcessor>());
 
     public TvdbProcessor Tvdb() => new(catalog, _tvdbKey, _tvdbPin, _tvdb, limiter, _tvdbState, new ScanPlanner(catalog, availability, SourceTables.Tvdb), logs.CreateLogger<TvdbProcessor>()) { PlanEvery = PlanEvery };
 

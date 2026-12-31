@@ -346,7 +346,7 @@ public sealed partial class VodTests
         Assert.Equal("linked 1", await NoticesAsync(ola));
     }
 
-    private MailProcessor Post(MailServer? server = null) => new(NpgsqlDataSource.Create(_database.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Catalog)),
+    private MailProcessor Post(MailServer? server = null) => new(NpgsqlDataSource.Create(_database.ConnectionString(DbRole.SecretsWorker)), NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Catalog)), _database.Pictures(),
         new WorkerKey(_configuration), LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new Recorder(_logs))).CreateLogger<MailProcessor>());
 
     private async Task SendMailAsync(MailProcessor? post = null)

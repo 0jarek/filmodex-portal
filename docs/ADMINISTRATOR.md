@@ -330,7 +330,7 @@ People link their accounts themselves, see the [user manual](USER.md#linking-you
 
 ## Covers
 
-The portal asks plugins for missing covers, so they may appear some time after an import. It stores them reduced (at most 600 by 900 pixels) in the database, so they are part of the backup. Only signed-in people see covers.
+The portal asks plugins for missing covers, so they may appear some time after an import. It stores them reduced (at most 600 by 900 pixels), and the backup includes them. Only signed-in people see covers.
 
 ## Import scope
 
@@ -443,11 +443,12 @@ The bottom of this screen shows what the portal connects to and what is on now. 
 | MDBList: `api.mdblist.com` | worker | when there is an MDBList key and a title is opened or added, and when checking a key | the key and the title numbers in TMDB or IMDb |
 | Wikidata: `query.wikidata.org` | worker | when the main administrator turns on adaptations and remakes: about every 60 days for each title | TMDB and IMDb numbers of catalogue titles, and Wikidata numbers of works |
 | Your mail server | worker | when there is something to send | mailbox login and password, recipient address, message |
+| The S3 server from the `FILMODEX_S3_URL` setting | API, worker and backups | only when pictures are in S3 | pictures and a signature made with the key |
 | Google: `accounts.google.com` and addresses given by Google | API | only when someone signs in with Google | client ID and secret, a one-time code |
 | Google account pictures: `lh3.googleusercontent.com` | worker | when someone chooses their Google picture as an avatar, and later when they sign in with Google, at most once a day | only the address of the picture |
 | Cloudflare | `cloudflared` | only with the tunnel on | all traffic between the Internet and the portal |
 
-- **The database, web server and backups never reach the Internet.** The API does so only after you add `FILMODEX_API_OFFLINE=false`. Separate container networks enforce this, not just a setting in the panel.
+- **The database and web server never reach the Internet.** The API does so only after you add `FILMODEX_API_OFFLINE=false` (signing in with Google) or `FILMODEX_S3_OFFLINE=false` (pictures in S3), and backups only after the latter. Separate container networks enforce this, not just a setting in the panel.
 - **The browser connects only to the portal.** Covers, logos and fonts come from it. The exceptions are links that someone clicks and signing in with Google, which opens the Google page.
 - The portal does not check for updates or send statistics. During installation and updates, Docker on your computer downloads the components.
 - Backups on a network share are sent by your computer, not by the portal.
@@ -778,6 +779,8 @@ When backups are on but are not being made, the main administrator sees a warnin
 |---|---|
 | The folder is unavailable | Connect the disk or share. The portal will notice it within about fifteen minutes. If not, type `docker compose up -d --force-recreate --wait backup` |
 | Different folder | If you changed it on purpose, choose **Use this folder** |
+| The backup got stuck or the folder does not respond | Check the NAS or disk. The portal stops a backup after 10 minutes without progress, and older backups stay |
+| The backup is missing pictures | The databases are saved. Check **Pictures** at the bottom of this screen and make a backup again |
 | Not writable | Correct the owner of the folder or `FILMODEX_BACKUP_USER` in `.env` |
 | Out of space | Keep fewer backups or point to a larger disk. Old backups are safe, because the portal deletes them only after a new one succeeds |
 | Backups are on the same disk as the database | Point to another disk. The portal recognises this only for disks in this computer, so no warning is not a guarantee |
@@ -788,6 +791,55 @@ When backups are on but are not being made, the main administrator sees a warnin
 A backup contains no keys, and without them it cannot be restored. The panel reminds you until you confirm that you have saved them separately. After the keys change, it reminds you again.
 
 A backup cannot be downloaded or restored from the panel. This way someone who takes over the administrator account cannot take the whole database.
+
+## Pictures
+
+Covers, photos, logos and avatars are in a folder or on an S3 server. The place is chosen in `.env`, as described in [INSTALLATION.md](INSTALLATION.md#where-the-portal-keeps-pictures). Its state is at the bottom of the **Backups** screen.
+
+- **When the storage does not work, the portal keeps working.** A placeholder is shown instead of covers, and the main administrator sees a warning on every screen. When the storage returns, everything comes back by itself within half a minute.
+- **Do not delete the file `filmodex.txt`** from the place for pictures. The portal uses it to recognise its own storage, so it never writes to an empty folder left by a disconnected disk.
+- **Unused pictures disappear after a day.** This includes a removed avatar: nobody sees it any more, but the file exists until the next day, and longer in backups.
+- **Lost files** are found once a day. The portal downloads covers, posters, photos and logos again. Avatars, server icons and your own rating signs cannot be downloaded, so the default ones return.
+
+| What you see | What to do |
+|---|---|
+| The storage does not respond | Check the disk, NAS or S3 server |
+| No permission | Correct the owner of the folder, `FILMODEX_PICTURES_USER` or the S3 keys |
+| No bucket | Create it on the S3 server |
+| Empty place | Connect the disk or share. If the pictures are really lost, restore them from a backup: `sh scripts/pictures.sh restore backup/filmodex-20261226-030000` |
+| Storage of another portal | Correct the folder or bucket in `.env` |
+
+### Moving pictures to S3 or back
+
+1. Make a backup.
+2. Enter the S3 keys and settings as described in [INSTALLATION.md](INSTALLATION.md#where-the-portal-keeps-pictures), but **not yet the line `FILMODEX_PICTURES=s3`**. Then:
+
+   ```
+   docker compose up -d --wait
+   sh scripts/pictures.sh copy folder s3
+   ```
+
+   The portal works normally in the meantime. If the command is interrupted, run it again and it continues from where it stopped.
+3. Add `FILMODEX_PICTURES=s3` and switch the portal. The second command copies what was added in the meantime:
+
+   ```
+   docker compose up -d --wait
+   sh scripts/pictures.sh copy folder s3
+   ```
+
+4. When everything has worked for a few days, delete the old files: `sh scripts/pictures.sh delete folder`. The command refuses if anything is missing in the new place.
+
+Going back works the same way: `copy s3 folder`, change to `FILMODEX_PICTURES=folder`, and finally `delete s3`.
+
+### Changing to another folder
+
+Create a new, empty folder as described in [INSTALLATION.md](INSTALLATION.md#where-the-portal-keeps-pictures), then copy the pictures to it:
+
+```
+docker compose cp api:/pictures/. /mnt/disk/filmodex-pictures
+```
+
+Add `FILMODEX_PICTURES_DIR` and `FILMODEX_PICTURES_USER` to `.env`, then type `docker compose up -d --wait`. The portal downloads pictures added during copying again by itself. Avatars changed during that time return to the default ones.
 
 ## Event log
 

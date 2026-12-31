@@ -2,6 +2,7 @@ using System.Text.Json;
 using Filmodex.Api.Backups;
 using Filmodex.Backup;
 using Filmodex.Data;
+using Filmodex.Pictures;
 using Filmodex.Worker.Mail;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -127,8 +128,11 @@ public sealed class BackupRunnerTests : IAsyncLifetime
         Directory.Delete(_root, true);
     }
 
+    private readonly BackupPatience _patience = new(TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(30));
+
     private BackupRunner Runner() => new(_source, new BackupFolder(_root),
-        new DumpTools(new ConfigurationBuilder().AddInMemoryCollection(_database.Settings).Build(), NullLogger<DumpTools>.Instance), _clock, NullLogger<BackupRunner>.Instance);
+        new DumpTools(new ConfigurationBuilder().AddInMemoryCollection(_database.Settings).Build(), NullLogger<DumpTools>.Instance),
+        new PictureBackup(_source, new FolderStore(_database.PictureFolder), new BackupFolder(_root), NullLogger<PictureBackup>.Instance), _patience, _clock, NullLogger<BackupRunner>.Instance);
 
     private Task<object?> Sql(string sql) => _database.RunAsync(DbRole.Backup, sql);
 
@@ -156,7 +160,7 @@ public sealed class BackupRunnerTests : IAsyncLifetime
         var name = Assert.Single(Folders());
         Assert.Equal(name, await Sql("SELECT name FROM backup.runs WHERE status = 'done' AND bytes > 0"));
         var copy = Path.Combine(_root, name);
-        Assert.Equal(["SHA256SUMS", "filmodex.dump", "filmodex_secrets.dump", "klucze.sha256", "portal.json"], Directory.GetFiles(copy).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["SHA256SUMS", "filmodex.dump", "filmodex_secrets.dump", "klucze.sha256", "obrazki.sha256", "portal.json"], Directory.GetFiles(copy).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal([KeyMarks.Of("v1:stary"), KeyMarks.Of("v2:nowy"), KeyMarks.Of("klucz")], await File.ReadAllLinesAsync(Path.Combine(copy, "klucze.sha256"), Token));
         foreach (var line in await File.ReadAllLinesAsync(Path.Combine(copy, "SHA256SUMS"), Token))
             Assert.Equal(line[..64], Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(copy, line[66..]), Token))));
@@ -190,6 +194,99 @@ public sealed class BackupRunnerTests : IAsyncLifetime
         var copy = await File.ReadAllTextAsync(script, Token);
         foreach (var kept in new[] { "Osoba z kopii", "Miasto z kopii", "CREATE TABLE catalog.person_biographies" }) Assert.Contains(kept, copy);
         foreach (var skipped in new[] { "Polska biografia", "English biography" }) Assert.DoesNotContain(skipped, copy);
+    }
+
+    private async Task<string> CoverAsync(string text)
+    {
+        var sha256 = await _database.Pictures().SaveAsync(System.Text.Encoding.UTF8.GetBytes(text), Token);
+        await _database.RunAsync(DbRole.Catalog, $"INSERT INTO catalog.covers (sha256, picture) VALUES ('{text}', '{sha256}')");
+        return sha256;
+    }
+
+    private async Task<string> BackUpAsync(BackupRunner runner)
+    {
+        await Sql("INSERT INTO backup.runs (kind, status) VALUES ('manual', 'queued')");
+        Assert.True(await runner.RunDueAsync(Token));
+        // Następna kopia ma nazwę z inną sekundą.
+        _clock.Now += TimeSpan.FromSeconds(2);
+        return (string)(await Sql("SELECT coalesce(name, error) FROM backup.runs ORDER BY created_at DESC, finished_at DESC LIMIT 1"))!;
+    }
+
+    private string[] Pool() => [.. Directory.GetFiles(Path.Combine(_root, "obrazki"), "*", SearchOption.AllDirectories).Select(path => Path.GetFileNameWithoutExtension(path)).Order()];
+
+    [Fact]
+    public async Task Kopia_doklada_tylko_nowe_obrazki_a_rotacja_zostawia_potrzebne_starszym()
+    {
+        var runner = Runner();
+        await AcceptAsync(runner);
+        await Sql("UPDATE backup.settings SET keep_daily = 1, keep_weekly = 0, keep_monthly = 0");
+        string stays = await CoverAsync("zostaje"), leaves = await CoverAsync("znika");
+        var first = await BackUpAsync(runner);
+        Assert.Equal(new[] { stays, leaves }.Order(), Pool());
+        var install = (await runner.SettingsAsync(Token)).InstallId;
+        var list = await File.ReadAllLinesAsync(Path.Combine(_root, first, "obrazki.sha256"), Token);
+        Assert.Contains($"{stays}  obrazki/{install}/{PictureName.Of(stays)}", list);
+        var written = File.GetLastWriteTimeUtc(Path.Combine(_root, "obrazki", install.ToString(), PictureName.Of(stays)));
+
+        // Obrazek zniknął z portalu, ale starsza kopia, przeniesiona z rotacji ręcznie, nadal go potrzebuje.
+        await _database.RunAsync(DbRole.Catalog, $"DELETE FROM catalog.covers WHERE sha256 = 'znika'; DELETE FROM catalog.pictures WHERE sha256 = '{leaves}'");
+        await CoverAsync("nowy");
+        Directory.Move(Path.Combine(_root, first), Path.Combine(_root, "na-zawsze"));
+        var second = await BackUpAsync(runner);
+        Assert.Equal(3, Pool().Length);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(Path.Combine(_root, "obrazki", install.ToString(), PictureName.Of(stays))));
+
+        // Dopiero gdy nie ma jej już wcale, obrazek znika. Drugi portal w tym samym folderze zostaje nietknięty.
+        Directory.Delete(Path.Combine(_root, "na-zawsze"), true);
+        var other = Path.Combine(_root, "obrazki", Guid.NewGuid().ToString(), PictureName.Of(leaves));
+        Directory.CreateDirectory(Path.GetDirectoryName(other)!);
+        await File.WriteAllTextAsync(other, "x", Token);
+        var third = await BackUpAsync(runner);
+        Assert.False(File.Exists(Path.Combine(_root, "obrazki", install.ToString(), PictureName.Of(leaves))));
+        Assert.True(File.Exists(other));
+        Assert.Equal([third], Folders().Where(name => name.StartsWith("filmodex-")));
+        Assert.NotEqual(second, third);
+        Assert.Equal(2, await Sql("SELECT pictures FROM backup.runs WHERE removed_at IS NULL AND status = 'done'"));
+    }
+
+    [Fact]
+    public async Task Bez_magazynu_kopia_baz_powstaje_i_mowi_ilu_obrazkow_brakuje()
+    {
+        var runner = Runner();
+        await AcceptAsync(runner);
+        await CoverAsync("w-poprzedniej");
+        await BackUpAsync(runner);
+        await CoverAsync("nowy");
+        File.Delete(Path.Combine(_database.PictureFolder, PictureName.Marker));
+        var name = await BackUpAsync(runner);
+        Assert.Equal(1L, await Sql($"SELECT count(*) FROM backup.runs WHERE name = '{name}' AND status = 'done' AND pictures = 1 AND pictures_missing = 1"));
+        Assert.Single(await File.ReadAllLinesAsync(Path.Combine(_root, name, "obrazki.sha256"), Token));
+    }
+
+    [Fact]
+    public async Task Kopia_ktora_stoi_przerywa_sie_i_nie_blokuje_programu()
+    {
+        // Potok bez czytelnika zatrzymuje zapis tak samo jak zawieszony udział.
+        using var gate = new ManualResetEventSlim();
+        var progress = new Progress(TimeSpan.FromMilliseconds(300));
+        var error = await Assert.ThrowsAsync<BackupException>(() => progress.RunAsync(gate.Wait, Token));
+        Assert.Equal("stalled", error.Code);
+
+        // Powolna, ale posuwająca się praca może trwać dłużej.
+        Assert.True(await progress.RunAsync(() =>
+        {
+            for (var i = 0; i < 10; i++)
+            {
+                Thread.Sleep(100);
+                progress.Step();
+            }
+
+            return true;
+        }, Token));
+        // Zatrzymanie kontenera nie czeka na zawieszoną operację.
+        using var stop = new CancellationTokenSource(100);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new Progress(TimeSpan.FromMinutes(5)).RunAsync(gate.Wait, stop.Token));
+        gate.Set();
     }
 
     [Fact]

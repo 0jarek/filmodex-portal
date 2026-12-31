@@ -5,6 +5,7 @@ using Filmodex.Api.Accounts;
 using Filmodex.Api.Http;
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Api.Plugin;
@@ -15,7 +16,7 @@ public sealed record ServerIconRequest(string? Icon, string? Color);
 /// Ikony serwerów. Kto czyją widzi, decyduje funkcja availability.visible_server_icons. Strona pyta raz o wszystkie, które ta osoba może zobaczyć,
 /// i nie podaje żadnego numeru, więc z odpowiedzi nie da się poznać, że istnieje inny serwer. Obrazek, tak jak avatar, nie ma własnego adresu.
 /// </summary>
-public sealed partial class ServerIcons([FromKeyedServices(DbRole.Availability)] NpgsqlDataSource database)
+public sealed partial class ServerIcons([FromKeyedServices(DbRole.Availability)] NpgsqlDataSource database, PictureLibrary pictures, SmallPictures small)
 {
     [GeneratedRegex(@"^[a-z][a-z0-9-]{0,29}\z", RegexOptions.CultureInvariant)]
     private static partial Regex Name();
@@ -55,15 +56,20 @@ public sealed partial class ServerIcons([FromKeyedServices(DbRole.Availability)]
             : new ApiError(422, "invalid_image", "To nie jest poprawny plik JPEG, PNG lub WebP.");
     }
 
-    private Task<List<ServerIcon>> VisibleAsync(ClaimsPrincipal user, CancellationToken cancellationToken) => database.QueryAsync(
-        "SELECT instance_id, name, icon, color, image, own FROM availability.visible_server_icons($1, $2::uuid[]) ORDER BY lower(name), instance_id",
-        row => new ServerIcon(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.IsDBNull(4) ? null : Avatars.Address(row.GetFieldValue<byte[]>(4)), row.GetBoolean(5)),
-        cancellationToken, user.Id(), user.IsMainAdmin() ? null : user.OwnInstances());
+    private async Task<IEnumerable<ServerIcon>> VisibleAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var icons = await database.QueryAsync("SELECT instance_id, name, icon, color, image, own FROM availability.visible_server_icons($1, $2::uuid[]) ORDER BY lower(name), instance_id",
+            row => new ServerIcon(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.Nullable<string>(4), row.GetBoolean(5)),
+            cancellationToken, user.Id(), user.IsMainAdmin() ? null : user.OwnInstances());
+        var images = await small.AddressesAsync(icons.Select(icon => icon.Image), cancellationToken);
+        return icons.Select(icon => icon with { Image = icon.Image is null ? null : images.GetValueOrDefault(icon.Image) });
+    }
 
     /// <summary>Same puste wartości wracają do ikony domyślnej. W dzienniku jest tylko to, że ikona się zmieniła.</summary>
-    private async Task<IResult> SaveAsync(ClaimsPrincipal user, AuditLog audit, Guid instance, string? icon, string? color, byte[]? image, CancellationToken cancellationToken)
+    private async Task<IResult> SaveAsync(ClaimsPrincipal user, AuditLog audit, Guid instance, string? icon, string? color, byte[]? webp, CancellationToken cancellationToken)
     {
-        if (await database.ExecuteAsync("UPDATE availability.server_icons SET icon = $2::text, color = $3::text, image = $4::bytea, changed_at = now() WHERE instance_id = $1",
+        var image = webp is null ? null : await pictures.SaveAsync(webp, cancellationToken);
+        if (await database.ExecuteAsync("UPDATE availability.server_icons SET icon = $2::text, color = $3::text, image = $4::text, changed_at = now() WHERE instance_id = $1",
             cancellationToken, instance, icon, color, image) == 0) return Missing;
         await audit.WriteAsync(user.Id(), "server_icon_changed", cancellationToken, instance: instance);
         return Results.NoContent();

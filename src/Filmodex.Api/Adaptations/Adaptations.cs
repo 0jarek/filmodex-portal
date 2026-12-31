@@ -41,7 +41,7 @@ public sealed class Works([FromKeyedServices(DbRole.Search)] NpgsqlDataSource da
                 FROM counted c JOIN catalog.known_works w USING (work_id) ORDER BY ({Name("title")}) COLLATE "{collation}", w.work_id LIMIT {PageSize} OFFSET {(page - 1) * PageSize}
             )
             SELECT work_id, title, author, kind, total, found, (SELECT count(*)::int FROM known t WHERE t.work_id = shown.work_id AND own), ARRAY(
-                SELECT '/api/covers/' || v.sha256 FROM known t JOIN catalog.media m USING (media_id) JOIN catalog.covers v ON v.sha256 = m.cover_sha256 AND v.data IS NOT NULL
+                SELECT '/api/covers/' || v.sha256 FROM known t JOIN catalog.media m USING (media_id) JOIN catalog.covers v ON v.sha256 = m.cover_sha256 AND v.picture IS NOT NULL
                 WHERE t.work_id = shown.work_id ORDER BY t.own DESC, m.year DESC NULLS LAST, m.media_id LIMIT 4)
             FROM shown ORDER BY title COLLATE "{collation}", work_id
             """,

@@ -9,6 +9,8 @@ RUN --mount=type=cache,target=/root/.nuget/packages \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
+# Nowy wolumen na obrazki przejmuje właściciela i prawa z tego folderu.
+RUN install -d -o $APP_UID -g $APP_UID -m 750 /pictures
 USER $APP_UID
 
 FROM base AS api
@@ -28,5 +30,6 @@ FROM postgres:18 AS backup
 COPY --from=mcr.microsoft.com/dotnet/runtime:10.0 /usr/share/dotnet /usr/share/dotnet
 WORKDIR /app
 COPY --from=build /out/Backup .
+RUN install -d -o 1654 -g 1654 -m 750 /pictures
 USER postgres
 ENTRYPOINT ["/usr/share/dotnet/dotnet", "Filmodex.Backup.dll"]

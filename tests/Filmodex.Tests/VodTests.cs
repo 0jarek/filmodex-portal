@@ -128,13 +128,13 @@ public sealed partial class VodTests : IAsyncLifetime
             NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Availability)), NpgsqlDataSource.Create(_database.ConnectionString(DbRole.SecretsWorker)));
         var logs = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new Recorder(_logs)));
         var limiter = interval is { } fast ? new TmdbLimiter(catalog) { ApiInterval = fast, ImageInterval = fast, WikidataInterval = fast } : new TmdbLimiter(catalog);
-        var sources = new Sources(catalog, availability, secrets, new WorkerKey(_configuration), _configuration, limiter, logs) { PlanEvery = planEvery };
+        var sources = new Sources(catalog, availability, secrets, _database.Pictures(), new WorkerKey(_configuration), _configuration, limiter, logs) { PlanEvery = planEvery };
         (_details, _finder) = (sources.Details(), sources.Premieres());
         (_photos, _posters, _missingPosters) = (sources.Photos(PhotoTable.People), sources.Photos(PhotoTable.AskedPosters), sources.Photos(PhotoTable.MissingPosters));
         _faces = sources.Photos(PhotoTable.Faces);
         (_mdblist, _imdb) = (sources.Mdblist(), new ImdbFile(catalog, _configuration, logs.CreateLogger<ImdbFile>()));
         _wikidata = sources.Wikidata();
-        return (sources.Tmdb(), sources.KeyTester(), new LogoProcessor(catalog, limiter, _configuration, logs.CreateLogger<LogoProcessor>()), sources.Tvdb());
+        return (sources.Tmdb(), sources.KeyTester(), new LogoProcessor(catalog, _database.Pictures(), limiter, _configuration, logs.CreateLogger<LogoProcessor>()), sources.Tvdb());
     }
 
     /// <summary>Odpowiedź o filmie składa się z podanych części. Test podaje zwykle tylko serwisy.</summary>
@@ -417,7 +417,7 @@ public sealed partial class VodTests : IAsyncLifetime
                 await Task.Delay(100, Cancel);
             }
         }
-        await CleanAsync("SELECT count(*) FROM catalog.vod_logos WHERE data IS NOT NULL");
+        await CleanAsync("SELECT count(*) FROM catalog.vod_logos WHERE picture IS NOT NULL");
         Assert.Equal(1L, await _database.RunAsync(DbRole.Catalog, "SELECT count(*) FROM catalog.vod_logos"));
 
         // Film nie ma już tego serwisu, więc logo jest zbędne.

@@ -35,10 +35,10 @@ if [ ! -s "$dir/worker_encryption_key" ]; then
     head -c 32 /dev/urandom | base64 > "$dir/worker_encryption_key"
     echo "Utworzono: worker_encryption_key"
 fi
-# Puste, dopóki ich nie użyjesz: konto testowe i token Cloudflare Tunnel.
-for name in test_admin tunnel_token; do
+# Puste, dopóki ich nie użyjesz: konto testowe, token Cloudflare Tunnel i klucze do S3.
+for name in test_admin tunnel_token s3_access_key s3_secret_key; do
     [ -e "$dir/$name" ] || : > "$dir/$name"
 done
-chmod 644 "$dir/setup_code" "$dir/api_encryption_keys" "$dir/worker_encryption_key" "$dir/test_admin" "$dir/tunnel_token"
+chmod 644 "$dir/setup_code" "$dir/api_encryption_keys" "$dir/worker_encryption_key" "$dir/test_admin" "$dir/tunnel_token" "$dir/s3_access_key" "$dir/s3_secret_key"
 # Domyślny folder na kopie. Bez tego utworzyłby go Docker, jako root, i portal nie mógłby w nim pisać.
 mkdir -p "$(dirname "$0")/../backup"

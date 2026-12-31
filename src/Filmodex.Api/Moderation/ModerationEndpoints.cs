@@ -198,7 +198,7 @@ public static partial class ModerationEndpoints
             """
             SELECT m.original_title, m.year, m.runtime_minutes, m.is_announcement, m.hidden_at IS NOT NULL AND NOT m.away, m.manual_fields, m.country_codes,
                 (SELECT jsonb_object_agg(provider, value)::text FROM catalog.external_ids WHERE media_id = m.media_id),
-                (SELECT '/api/covers/' || sha256 FROM catalog.covers WHERE sha256 = m.cover_sha256 AND data IS NOT NULL),
+                (SELECT '/api/covers/' || sha256 FROM catalog.covers WHERE sha256 = m.cover_sha256 AND picture IS NOT NULL),
                 (SELECT jsonb_agg(jsonb_build_object('language', language, 'title', t.title, 'overview', d.overview,
                         'genres', coalesce(d.genres, '[]'), 'manualFields',
                         CASE WHEN t.source = 'manual' THEN '["title"]'::jsonb ELSE '[]' END || coalesce(to_jsonb(d.manual_fields), '[]')) ORDER BY language)::text

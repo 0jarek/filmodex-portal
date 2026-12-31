@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Filmodex.Api.Http;
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Api.Accounts;
@@ -20,7 +21,7 @@ public sealed record AvatarsRequest(Guid[]? People);
 /// Avatary. Kto czyj widzi, decyduje funkcja user_data.visible_avatars, także dla administratorów. Osoby, której avatara nie wolno zobaczyć,
 /// osoby bez avatara i osoby, której nie ma, po prostu nie ma w odpowiedzi, a strona rysuje wtedy domyślny.
 /// </summary>
-public sealed partial class Avatars([FromKeyedServices(DbRole.UserData)] NpgsqlDataSource database)
+public sealed partial class Avatars([FromKeyedServices(DbRole.UserData)] NpgsqlDataSource database, PictureLibrary pictures, SmallPictures small)
 {
     /// <summary>Więcej niż okładka, bo zdjęcia z telefonu mają po kilka megabajtów. nginx ma ten sam limit z zapasem.</summary>
     public const int MaxBytes = 10 * 1024 * 1024;
@@ -119,13 +120,15 @@ public sealed partial class Avatars([FromKeyedServices(DbRole.UserData)] NpgsqlD
             : float.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) && value >= least && value <= 1 ? value : null;
     }
 
-    /// <summary>Obrazek zapisany w samej odpowiedzi.</summary>
-    public static string Address(byte[] webp) => "data:image/webp;base64," + Convert.ToBase64String(webp);
-
-    public async Task<Dictionary<Guid, Avatar>> VisibleAsync(Guid viewer, Guid[] people, CancellationToken cancellationToken) => (await database.QueryAsync(
-        "SELECT user_id, ready, image FROM user_data.visible_avatars($1, $2)",
-        row => (row.GetGuid(0), new Avatar(row.Nullable<string>(1), row.IsDBNull(2) ? null : Address(row.GetFieldValue<byte[]>(2)))),
-        cancellationToken, viewer, people)).ToDictionary();
+    public async Task<Dictionary<Guid, Avatar>> VisibleAsync(Guid viewer, Guid[] people, CancellationToken cancellationToken)
+    {
+        var visible = await database.QueryAsync("SELECT user_id, ready, image FROM user_data.visible_avatars($1, $2)",
+            row => (Id: row.GetGuid(0), Ready: row.Nullable<string>(1), Picture: row.Nullable<string>(2)), cancellationToken, viewer, people);
+        var images = await small.AddressesAsync(visible.Select(row => row.Picture), cancellationToken);
+        // Bez obrazka tej osoby nie ma w odpowiedzi, tak jak bez avatara.
+        return visible.Where(row => row.Ready is not null || images.ContainsKey(row.Picture!))
+            .ToDictionary(row => row.Id, row => new Avatar(row.Ready, row.Picture is null ? null : images[row.Picture]));
+    }
 
     /// <summary>Własny avatar przychodzi razem z sesją, więc ikona u góry nie potrzebuje osobnego zapytania.</summary>
     public async Task<Avatar?> OwnAsync(Guid user, CancellationToken cancellationToken) => (await VisibleAsync(user, [user], cancellationToken)).GetValueOrDefault(user);
@@ -140,14 +143,15 @@ public sealed partial class Avatars([FromKeyedServices(DbRole.UserData)] NpgsqlD
         "INSERT INTO user_data.preferences (user_id, avatar_visibility) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET avatar_visibility = excluded.avatar_visibility", cancellationToken, user, visibility);
 
     /// <summary>Czekające pobranie z Google przepada, bo ta osoba właśnie wybrała coś innego.</summary>
-    private async Task SaveAsync(Guid user, string kind, string? ready, byte[]? image, CancellationToken cancellationToken)
+    private async Task SaveAsync(Guid user, string kind, string? ready, byte[]? webp, CancellationToken cancellationToken)
     {
+        var image = webp is null ? null : await pictures.SaveAsync(webp, cancellationToken);
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await transaction.ExecuteAsync("DELETE FROM user_data.avatar_downloads WHERE user_id = $1", cancellationToken, user);
         await transaction.ExecuteAsync(
             """
-            INSERT INTO user_data.avatars (user_id, kind, ready, image) VALUES ($1, $2, $3::text, $4::bytea)
+            INSERT INTO user_data.avatars (user_id, kind, ready, image) VALUES ($1, $2, $3::text, $4::text)
             ON CONFLICT (user_id) DO UPDATE SET kind = excluded.kind, ready = excluded.ready, image = excluded.image, google_at = NULL, changed_at = now()
             """, cancellationToken, user, kind, ready, image);
         await transaction.CommitAsync(cancellationToken);

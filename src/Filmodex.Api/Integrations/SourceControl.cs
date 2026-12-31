@@ -144,7 +144,7 @@ public sealed class SourceControl(NpgsqlDataSource database, NpgsqlDataSource na
             CROSS JOIN (SELECT count(lookup)::int AS total, count(*) FILTER (WHERE lookup IS NOT NULL AND checked_at IS NOT NULL)::int AS checked,
                 count(*) FILTER (WHERE checked_at IS NOT NULL AND NOT found)::int AS unknown, count(*) FILTER (WHERE error IS NOT NULL)::int AS failed,
                 count(*) FILTER (WHERE lookup IS NULL)::int AS no_id, count(priority)::int AS waiting, count(priority) FILTER (WHERE is_part)::int AS parts FROM titles) t
-            CROSS JOIN (SELECT count(*)::int AS total, count(data)::int AS ready FROM catalog.vod_logos) i
+            CROSS JOIN (SELECT count(*)::int AS total, count(picture)::int AS ready FROM catalog.vod_logos) i
             """,
             row => new
             {

@@ -172,7 +172,8 @@
     "too_many_saved_lists": "You already have 500 saved lists.",
     "not_public_list": "You can report only a list that everyone signed in can see.",
     "full_sync_recent": "A request is already waiting, or the last one was less than an hour ago.",
-    "server_not_ready": "The server is not active, or its first import is still running."
+    "server_not_ready": "The server is not active, or its first import is still running.",
+    "pictures_unavailable": "The picture storage is not working right now. Try again later."
   },
   "footer": "Filmodex {{version}} · released {{date}}",
   "nav": {
@@ -1498,6 +1499,10 @@
       "wikidata": {
         "name": "Wikidata",
         "text": "“Adaptations and remakes”. The portal sends TMDB and IMDb title numbers and the Wikidata numbers of works."
+      },
+      "s3": {
+        "name": "S3 server",
+        "text": "Covers and photos, when S3 was chosen instead of a folder during deployment. The portal sends only the pictures and the access keys."
       }
     }
   },
@@ -1505,8 +1510,9 @@
     "title": "Backups",
     "on": "On",
     "off": "Off",
-    "hint": "The portal saves both databases with the covers and checks every backup. It works normally in the meantime.",
+    "hint": "The portal saves both databases and the pictures and checks every backup. It works normally in the meantime.",
     "alert": "Backups are not being made.",
+    "alertPictures": "The latest backup is missing some pictures.",
     "open": "See why",
     "next": "Next backup: {{date}}.",
     "folder": "Backup folder",
@@ -1534,6 +1540,10 @@
       "readonly": {
         "name": "Not writable",
         "text": "The portal cannot write to this folder. The folder must belong to the user from the FILMODEX_BACKUP_USER setting."
+      },
+      "stalled": {
+        "name": "Not responding",
+        "text": "The network share or disk is stuck and does not respond. Check the server that holds the backups. The portal keeps working and will try again by itself."
       }
     },
     "keys": "Save the keys separately",
@@ -1584,9 +1594,38 @@
       "dump_failed": "The database could not be read. Check on the server: docker compose logs backup.",
       "verify_failed": "The saved backup was damaged, so the portal deleted it. Check the disk.",
       "interrupted": "The backup was interrupted, for example by shutting down the computer.",
-      "not_ready": "The portal was still starting. It will try again in an hour."
+      "not_ready": "The portal was still starting. It will try again in an hour.",
+      "folder_stalled": "The backup folder does not respond. Nothing was saved, and older backups are untouched. Check the server that holds them.",
+      "stalled": "The backup got stuck and nothing was being saved for a long time, so the portal stopped it. Check the disk or the server with the backup folder.",
+      "pictures_missing": "The databases are in the backup, but some pictures are missing from it. Check the picture storage at the bottom of this page."
     },
-    "removedList": "Deleted by rotation: {{count}}"
+    "removedList": "Deleted by rotation: {{count}}",
+    "pictures": {
+      "title": "Pictures",
+      "works": "Working",
+      "broken": "Not working",
+      "alert": "The picture storage is not working, so some covers and photos are not shown.",
+      "kinds": {
+        "folder": "The portal keeps them in a folder.",
+        "s3": "The portal keeps them on an S3 server."
+      },
+      "size_one": "There is {{count}} picture, {{size}}.",
+      "size_other": "There are {{count}} pictures, {{size}}.",
+      "moving_one": "Moving them out of the database. {{count}} left. The portal works normally in the meantime.",
+      "moving_other": "Moving them out of the database. {{count}} left. The portal works normally in the meantime.",
+      "inCopy_one": "{{count}} picture",
+      "inCopy_other": "{{count}} pictures",
+      "missing_one": "{{count}} picture is missing.",
+      "missing_other": "{{count}} pictures are missing.",
+      "problems": {
+        "unavailable": "The storage does not respond. Check the disk, network share or S3 server. The portal will notice by itself when it is back.",
+        "denied": "The portal is not allowed to read or write there. Check the owner of the folder or the S3 keys.",
+        "no_bucket": "The S3 server has no bucket named in the FILMODEX_S3_BUCKET setting. Create it.",
+        "full": "The storage is out of space. New pictures are not being saved.",
+        "missing": "This place is empty, but the portal already had pictures. The disk or share may be disconnected. The portal does not save anything here.",
+        "changed": "This storage belongs to another portal. The portal does not save anything here."
+      }
+    }
   },
   "rate": {
     "title": "Your rating",

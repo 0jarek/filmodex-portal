@@ -136,8 +136,8 @@ public sealed class AskedTitles(
             link = TitleLink.Address(row.Nullable<string>(6), row.Nullable<int?>(7), row.Nullable<string>(8)), mediaId = row.Nullable<Guid?>(9),
         }), cancellationToken, ids, lang ?? "", viewer)).ToDictionary(item => item.Id, item => item.Title);
 
-    public async Task<byte[]?> PosterAsync(Guid askedId, CancellationToken cancellationToken) =>
-        (await database.QueryAsync("SELECT data FROM catalog.asked_posters WHERE asked_id = $1", row => row.GetFieldValue<byte[]>(0), cancellationToken, askedId)).FirstOrDefault();
+    public async Task<string?> PosterAsync(Guid askedId, CancellationToken cancellationToken) =>
+        (await database.QueryAsync("SELECT picture FROM catalog.asked_posters WHERE asked_id = $1", row => row.GetString(0), cancellationToken, askedId)).FirstOrDefault();
 
     /// <summary>Ten sam tytuł pod innym linkiem.</summary>
     public Task<List<Guid>> AliasesAsync(Guid askedId, CancellationToken cancellationToken) =>

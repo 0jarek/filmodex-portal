@@ -64,7 +64,7 @@ public sealed partial class Collections(
                 ORDER BY name COLLATE "{(lang == "pl" ? "pl-x-icu" : "en-x-icu")}", collection_id LIMIT {PageSize} OFFSET {(page - 1) * PageSize}
             )
             SELECT collection_id, name, owned, total, watched, ready, found, parts - total, ARRAY(
-                SELECT '/api/covers/' || v.sha256 FROM parts p JOIN catalog.media m USING (media_id) JOIN catalog.covers v ON v.sha256 = m.cover_sha256 AND v.data IS NOT NULL
+                SELECT '/api/covers/' || v.sha256 FROM parts p JOIN catalog.media m USING (media_id) JOIN catalog.covers v ON v.sha256 = m.cover_sha256 AND v.picture IS NOT NULL
                 WHERE p.collection_id = shown.collection_id ORDER BY p.here DESC, p.year, p.tmdb_id LIMIT 4)
             FROM shown ORDER BY name COLLATE "{(lang == "pl" ? "pl-x-icu" : "en-x-icu")}", collection_id
             """,

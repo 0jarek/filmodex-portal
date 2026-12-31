@@ -3,6 +3,7 @@ using Filmodex.Api.Accounts;
 using Filmodex.Api.Http;
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Api.Ratings;
@@ -11,7 +12,7 @@ namespace Filmodex.Api.Ratings;
 /// Obrazki źródeł ocen wgrane przez głównego administratora. Własne znaki rysuje strona, tu są tylko te, które je zastępują.
 /// Strona pyta raz o wszystkie, a obrazek, tak jak ikona serwera, przychodzi w odpowiedzi.
 /// </summary>
-public sealed class RatingSigns([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource database)
+public sealed class RatingSigns([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource database, PictureLibrary pictures, SmallPictures small)
 {
     /// <summary>Logo bywa szerokie, więc nie wycinamy kwadratu, tylko zmniejszamy całość.</summary>
     private static readonly ImageLimits Limits = new(384, 128, 32, 10_000);
@@ -52,11 +53,16 @@ public sealed class RatingSigns([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSo
         return Results.NoContent();
     }
 
-    private Task<List<RatingSign>> AllAsync(CancellationToken cancellationToken) => database.QueryAsync(
-        "SELECT source, image FROM catalog.rating_signs ORDER BY source", row => new RatingSign(row.GetString(0), Avatars.Address(row.GetFieldValue<byte[]>(1))), cancellationToken);
+    private async Task<IEnumerable<RatingSign>> AllAsync(CancellationToken cancellationToken)
+    {
+        var signs = await database.QueryAsync("SELECT source, image FROM catalog.rating_signs WHERE image IS NOT NULL ORDER BY source", row => new RatingSign(row.GetString(0), row.GetString(1)), cancellationToken);
+        var images = await small.AddressesAsync(signs.Select(sign => sign.Image), cancellationToken);
+        // Bez obrazka strona pokazuje swój znak.
+        return signs.Where(sign => images.ContainsKey(sign.Image)).Select(sign => sign with { Image = images[sign.Image] });
+    }
 
-    private Task SaveAsync(string source, byte[] image, CancellationToken cancellationToken) => database.ExecuteAsync(
-        "INSERT INTO catalog.rating_signs (source, image) VALUES ($1, $2) ON CONFLICT (source) DO UPDATE SET image = excluded.image, changed_at = now()", cancellationToken, source, image);
+    private async Task SaveAsync(string source, byte[] webp, CancellationToken cancellationToken) => await database.ExecuteAsync(
+        "INSERT INTO catalog.rating_signs (source, image) VALUES ($1, $2) ON CONFLICT (source) DO UPDATE SET image = excluded.image, changed_at = now()", cancellationToken, source, await pictures.SaveAsync(webp, cancellationToken));
 
     private async Task<bool> RemoveAsync(string source, CancellationToken cancellationToken) =>
         await database.ExecuteAsync("DELETE FROM catalog.rating_signs WHERE source = $1", cancellationToken, source) > 0;

@@ -333,7 +333,7 @@ public sealed partial class VodTests
         await pictures.StartAsync(Cancel);
         using var api = new TestApi(_database, ("Google:Authority", google.Address));
         var configuration = new ConfigurationBuilder().AddInMemoryCollection([new("Google:PictureUrl", pictures.Urls.Single())]).Build();
-        using var worker = new AvatarProcessor(NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Catalog)), configuration, NullLogger<AvatarProcessor>.Instance);
+        using var worker = new AvatarProcessor(NpgsqlDataSource.Create(_database.ConnectionString(DbRole.Catalog)), _database.Pictures(), configuration, NullLogger<AvatarProcessor>.Instance);
 
         var human = await HumanAsync("Ola");
         var ola = human.Browser.At(api);

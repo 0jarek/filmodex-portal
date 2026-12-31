@@ -6,24 +6,24 @@ import { Message } from './Message'
 
 const path = '/settings/backups'
 
-/** Ostrzeżenie dla głównego administratora na każdym ekranie, gdy włączone kopie się nie robią. */
+/** Ostrzeżenie dla głównego administratora na każdym ekranie, gdy nie działa magazyn obrazków albo włączone kopie. */
 export function BackupAlert({ screen }: { screen: string }) {
   const { t } = useTranslation()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useState<{ alert: string | null; pictures: string | null }>()
   useEffect(() => {
     let current = true
-    api<{ alert: string | null }>('GET', '/api/admin/backups/alert').then(
-      (data) => current && setAlert(data.alert),
+    api<{ alert: string | null; pictures: string | null }>('GET', '/api/admin/backups/alert').then(
+      (data) => current && setAlert(data),
       () => undefined,
     )
     return () => {
       current = false
     }
   }, [screen])
-  if (!alert || screen === path) return null
+  if (!alert || (!alert.alert && !alert.pictures) || screen === path) return null
   return (
     <Message kind="warning">
-      {t('backups.alert')} <Link to={path}>{t('backups.open')}</Link>
+      {t(alert.pictures ? 'backups.pictures.alert' : alert.alert === 'pictures_missing' ? 'backups.alertPictures' : 'backups.alert')} <Link to={path}>{t('backups.open')}</Link>
     </Message>
   )
 }

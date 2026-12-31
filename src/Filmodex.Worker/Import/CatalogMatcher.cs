@@ -256,7 +256,7 @@ public sealed class CatalogMatcher([FromKeyedServices(DbRole.Catalog)] NpgsqlDat
             WHERE m.media_id = n.media_id AND (m.cover_sha256, m.cover_instance_id) IS DISTINCT FROM (n.sha256, $3)
                 AND NOT 'cover' = ANY (m.manual_fields)
                 AND (m.cover_instance_id = $3 OR NOT EXISTS (
-                    SELECT FROM catalog.covers c WHERE c.sha256 = m.cover_sha256 AND c.data IS NOT NULL))
+                    SELECT FROM catalog.covers c WHERE c.sha256 = m.cover_sha256 AND c.picture IS NOT NULL))
             """, cancellationToken, covers.Keys.ToArray(), covers.Values.ToArray(), instanceId);
         await transaction.CommitAsync(cancellationToken);
         return results;

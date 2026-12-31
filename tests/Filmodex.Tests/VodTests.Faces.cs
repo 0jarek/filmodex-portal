@@ -73,7 +73,7 @@ public sealed partial class VodTests
         await DrainDetailsAsync();
         Assert.Empty(_imageRequests);
         Assert.Equal("11", Faces(await FacesAsync(11)));
-        Assert.True((long)(await SqlAsync("SELECT (SELECT octet_length(photo)::bigint FROM catalog.person_details WHERE person_id = 11) - octet_length(face) FROM catalog.person_faces WHERE person_id = 11"))! > 0);
+        Assert.True((long)(await SqlAsync("SELECT p.bytes - f.bytes FROM catalog.person_details d JOIN catalog.pictures p ON p.sha256 = d.photo JOIN catalog.person_faces n USING (person_id) JOIN catalog.pictures f ON f.sha256 = n.face WHERE person_id = 11"))! > 0);
 
         // Otwieranie tytułów nie zużywa limitu stron osób, a powtórne pytania o to samo nie zużywają żadnego.
         await _database.RunAsync(DbRole.Identity, "DELETE FROM identity.rate_limits");

@@ -2,8 +2,10 @@ using System.Text;
 using Docker.DotNet;
 using Filmodex.Data;
 using Filmodex.Migrations;
+using Filmodex.Pictures;
 using Filmodex.Tests;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -19,6 +21,12 @@ public class DatabaseFixture : IAsyncLifetime
     private static PostgreSqlContainer NewContainer() => new PostgreSqlBuilder("postgres:18").Build();
 
     public Dictionary<string, string?> Settings { get; } = [];
+
+    /// <summary>Folder obrazków tej bazy.</summary>
+    public string PictureFolder { get; } = Directory.CreateTempSubdirectory("obrazki").FullName;
+
+    /// <summary>Ten sam magazyn, którego używa API na tej bazie.</summary>
+    public PictureLibrary Pictures() => new(new FolderStore(PictureFolder), NpgsqlDataSource.Create(ConnectionString(DbRole.Catalog)), NullLogger<PictureLibrary>.Instance);
 
     public async ValueTask InitializeAsync()
     {
@@ -42,6 +50,7 @@ public class DatabaseFixture : IAsyncLifetime
         foreach (var role in Enum.GetValues<DbRole>())
             Settings[DbRoles.PasswordKey(role)] = $"haslo ' \" \\ {role}";
 
+        Settings["Pictures:Folder"] = PictureFolder;
         Settings["setup_code"] = "kod-startowy";
         Settings["api_encryption_keys"] = "v1:" + Convert.ToBase64String(new byte[32]);
 
@@ -56,6 +65,7 @@ public class DatabaseFixture : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         await _container.DisposeAsync();
+        Directory.Delete(PictureFolder, true);
         GC.SuppressFinalize(this);
     }
 
@@ -81,6 +91,9 @@ public class DatabaseFixture : IAsyncLifetime
     public async Task RestartAsync(int last)
     {
         await RunAsync(DbRole.Migrator, "DROP SCHEMA identity, catalog, availability, user_data, backup, migrations CASCADE");
+        // Nowa baza to nowy portal, a magazyn poprzedniego jest dla niego cudzy.
+        foreach (var part in Directory.GetDirectories(PictureFolder)) Directory.Delete(part, true);
+        File.Delete(Path.Combine(PictureFolder, PictureName.Marker));
         Assert.Equal(last, await MigrationRunner.RunAsync(ConnectionString(DbRole.Migrator, false), "Main", last));
     }
 

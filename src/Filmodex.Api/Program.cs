@@ -23,12 +23,21 @@ using Filmodex.Api.Tidy;
 using Filmodex.Api.Lists;
 using Filmodex.Api.Together;
 using Filmodex.Data;
+using Filmodex.Pictures;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddSecretFiles();
+if (PictureSettings.Mistake(builder.Configuration) is { } mistake)
+{
+    Console.Error.WriteLine("BŁĄD: " + mistake);
+    Environment.ExitCode = 1;
+    return;
+}
+
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.AddServerHeader = false;
@@ -54,6 +63,10 @@ builder.Services.AddSingleton<LibraryOverview>();
 builder.Services.AddSingleton<FirstImport>();
 builder.Services.AddSingleton<SyncCompare>();
 builder.Services.AddSingleton<FullSyncRequests>();
+builder.Services.AddPictures(builder.Configuration);
+builder.Services.AddSingleton<PictureKeeper>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PictureKeeper>());
+builder.Services.AddSingleton<SmallPictures>();
 builder.Services.AddSingleton<CoverStore>();
 builder.Services.AddSingleton<CatalogEditor>();
 builder.Services.AddSingleton<ModerationService>();
@@ -160,6 +173,13 @@ if (args is ["disable-mfa", var email])
     return;
 }
 
+// Przenoszenie i odtwarzanie obrazków. Używają tego scripts/pictures.sh i scripts/restore.sh.
+if (args is ["pictures", .. var command])
+{
+    Environment.ExitCode = await PictureCommands.RunAsync(command, app.Configuration, app.Services.GetRequiredKeyedService<Npgsql.NpgsqlDataSource>(DbRole.Catalog), Console.OpenStandardInput(), Console.Out);
+    return;
+}
+
 await app.Services.GetRequiredService<TestAdmin>().ApplyAsync(CancellationToken.None);
 
 app.UseForwardedHeaders();
@@ -169,7 +189,8 @@ app.Use((context, next) =>
     return next(context);
 });
 app.UseExceptionHandler(handler => handler.Run(context =>
-    new ApiError(500, "internal_error", "Wystąpił błąd serwera.").ExecuteAsync(context)));
+    (context.Features.Get<IExceptionHandlerFeature>()?.Error is PictureStoreException
+        ? new ApiError(503, "pictures_unavailable", "Magazyn obrazków nie działa. Spróbuj później.") : new ApiError(500, "internal_error", "Wystąpił błąd serwera.")).ExecuteAsync(context)));
 app.UseRouting();
 app.UseMiddleware<SignatureMiddleware>();
 app.UseAuthentication();

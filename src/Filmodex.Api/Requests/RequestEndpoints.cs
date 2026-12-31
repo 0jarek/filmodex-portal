@@ -1,8 +1,7 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
 using Filmodex.Api.Accounts;
 using Filmodex.Api.Http;
-using Microsoft.Net.Http.Headers;
+using Filmodex.Pictures;
 
 namespace Filmodex.Api.Requests;
 
@@ -54,12 +53,8 @@ public static class RequestEndpoints
             await all.LeaveAsync(user.Id(), requestId, cancellationToken);
             return Results.NoContent();
         });
-        requests.MapGet("/posters/{askedId:guid}", async Task<IResult> (HttpContext context, Guid askedId, AskedTitles titles) =>
-        {
-            if (await titles.PosterAsync(askedId, context.RequestAborted) is not { } poster) return new ApiError(404, "not_found", "Nie ma takiego plakatu.");
-            context.Response.Headers.CacheControl = "private, no-cache";
-            return Results.Bytes(poster, "image/webp", entityTag: new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(poster))}\""));
-        }).WithMetadata(new LoadAttribute(Load.Cover));
+        requests.MapGet("/posters/{askedId:guid}", async Task<IResult> (HttpContext context, Guid askedId, AskedTitles titles, PictureLibrary pictures) =>
+            await PictureReply.SendAsync(context, pictures, await titles.PosterAsync(askedId, context.RequestAborted), "Nie ma takiego plakatu.")).WithMetadata(new LoadAttribute(Load.Cover));
 
         var admin = app.MapGroup("/api/admin/requests").RequireAuthorization(SessionAuthentication.ManageInstances);
         admin.MapGet("", async Task<IResult> (ClaimsPrincipal user, TitleRequests all, CancellationToken cancellationToken, string state = "new", Guid? server = null, Guid? media = null, int page = 1, string? lang = null) =>

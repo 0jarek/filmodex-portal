@@ -389,13 +389,13 @@ public partial class SyncTests
     {
         string used = "u" + Number(), old = "o" + Number(), fresh = "f" + Number(), previous = "p" + Number();
         await database.RunAsync(DbRole.Catalog, $$"""
-            INSERT INTO catalog.covers (sha256, data, created_at) VALUES ('{{used}}', 'x', now() - interval '8 days'), ('{{old}}', 'x', now() - interval '8 days'),
-                ('{{previous}}', 'x', now() - interval '8 days'), ('{{fresh}}', 'x', now() - interval '6 days');
+            INSERT INTO catalog.covers (sha256, created_at) VALUES ('{{used}}', now() - interval '8 days'), ('{{old}}', now() - interval '8 days'),
+                ('{{previous}}', now() - interval '8 days'), ('{{fresh}}', now() - interval '6 days');
             INSERT INTO catalog.media (media_id, type, cover_sha256, hidden_at) VALUES (gen_random_uuid(), 'movie', '{{used}}', now());
             INSERT INTO catalog.history (batch_id, action, field, old) VALUES (gen_random_uuid(), 'edit', 'cover', jsonb_build_object('value', jsonb_build_object('sha256', '{{previous}}')));
             """);
         await using var source = NpgsqlDataSource.Create(database.ConnectionString(DbRole.Catalog));
-        await new CoverStore(source).DeleteUnusedAsync(Token);
+        await new CoverStore(source, database.Pictures()).DeleteUnusedAsync(Token);
         async Task<object?> ExistsAsync(string sha) => await database.RunAsync(DbRole.Catalog, $"SELECT EXISTS (SELECT FROM catalog.covers WHERE sha256 = '{sha}')");
         Assert.Equal((true, false, true, true), (await ExistsAsync(used), await ExistsAsync(old), await ExistsAsync(fresh), await ExistsAsync(previous)));
     }

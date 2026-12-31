@@ -30,6 +30,8 @@ public static class MigrationRunner
                 .JournalToPostgresqlTable("migrations", "applied")
                 .WithVariablesDisabled()
                 .WithTransactionPerScript()
+                // Domyślne 30 sekund to za mało na dużą bazę i wolny dysk.
+                .WithExecutionTimeout(TimeSpan.FromHours(2))
                 .LogToConsole()
                 .Build()
                 .PerformUpgrade();

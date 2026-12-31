@@ -1,5 +1,6 @@
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Worker.Vod;
@@ -7,7 +8,7 @@ namespace Filmodex.Worker.Vod;
 /// <summary>Kolumny jednej kolejki obrazów. Nazwy są stałe, dlatego wolno je wstawiać do zapytań.</summary>
 /// <param name="Prefix">Początek nazw kolumn, na przykład "photo" przy photo_path i photo_next_at.</param>
 /// <param name="Size">Rozmiar z listy TMDB.</param>
-/// <param name="Save">Zapis obrazu, gdy nie trafia do kolumny tej tabeli. $1 to klucz, $2 adres, a $3 obraz.</param>
+/// <param name="Save">Zapis obrazu, gdy nie trafia do kolumny tej tabeli. $1 to klucz, $2 adres, a $3 skrót obrazu w magazynie.</param>
 /// <param name="First">Co ma pierwszeństwo przed kolejnością zgłoszeń.</param>
 /// <param name="Unless">Kiedy ta kolejka czeka na inną.</param>
 /// <param name="Later">Kiedy spróbować znowu po trzech nieudanych próbach.</param>
@@ -26,8 +27,8 @@ public sealed record PhotoTable(string Table, string Key, string Prefix, string 
 
     /// <summary>Plakaty tytułów, których nie ma na żadnym serwerze. Są zapisane tak jak okładki z serwerów.</summary>
     public static readonly PhotoTable MissingPosters = new("catalog.media", "media_id", "poster", "w342", AskedPosters.Limits, Save: """
-        WITH saved AS (INSERT INTO catalog.covers (sha256, data) VALUES (encode(sha256($3), 'hex'), $3) ON CONFLICT DO NOTHING)
-        UPDATE catalog.media SET cover_sha256 = encode(sha256($3), 'hex'), cover_instance_id = NULL, poster_at = now(), poster_next_at = NULL, poster_tries = 0
+        WITH saved AS (INSERT INTO catalog.covers (sha256, picture) VALUES ($3, $3) ON CONFLICT DO NOTHING)
+        UPDATE catalog.media SET cover_sha256 = $3, cover_instance_id = NULL, poster_at = now(), poster_next_at = NULL, poster_tries = 0
         WHERE media_id = $1 AND poster_path = $2 AND from_tmdb AND NOT 'cover' = ANY (manual_fields)
         """, First: "added_by <> 'request',",
         // Na ten plakat czeka tytuł, którego jeszcze nie widać.
@@ -35,12 +36,14 @@ public sealed record PhotoTable(string Table, string Key, string Prefix, string 
 }
 
 /// <summary>Pobiera zdjęcia osób ze strony, którą ktoś otworzył, albo plakat tytułu, o który ktoś prosi. Niczego na zapas nie bierze.</summary>
-public sealed class PhotoProcessor(PhotoTable table, NpgsqlDataSource catalog, TmdbLimiter limiter, IConfiguration configuration, ILogger<PhotoProcessor> logger) : IDisposable
+public sealed class PhotoProcessor(PhotoTable table, NpgsqlDataSource catalog, PictureLibrary pictures, TmdbLimiter limiter, IConfiguration configuration, ILogger<PhotoProcessor> logger) : IDisposable
 {
     private readonly ImageSource _images = new(configuration, limiter, table.Size, 4 * 1024 * 1024, table.Limits);
 
     public async Task<ImageResult> ProcessNextAsync(CancellationToken cancellationToken)
     {
+        // Bez miejsca na obrazek nie ma po co pytać TMDB.
+        if (pictures.Problem is not null) return ImageResult.Nothing;
         var (name, key, photo, _, limits, save, first, unless, larger, later, done) = table;
         // Trzy próby: od razu, po 10 i po 30 minutach. Potem dopiero wtedy, gdy ktoś znowu odświeży dane.
         var taken = await catalog.QueryAsync(
@@ -56,7 +59,8 @@ public sealed class PhotoProcessor(PhotoTable table, NpgsqlDataSource catalog, T
 
         var (id, path) = taken[0];
         // Z większego obrazu zrobimy mały bez pytania Internetu.
-        var known = larger is null ? null : (await catalog.QueryAsync(larger, row => row.GetFieldValue<byte[]>(0), cancellationToken, id, path)).FirstOrDefault();
+        var known = larger is null ? null : (await catalog.QueryAsync(larger, row => row.GetString(0), cancellationToken, id, path)).FirstOrDefault() is { } sha256
+            ? await pictures.ReadAsync(sha256, cancellationToken) : null;
         var small = known is null ? null : await SafeImage.ConvertAsync(known, limits, cancellationToken);
         var (result, reason, image) = small is null ? await _images.GetAsync(path, cancellationToken) : (ImageResult.Saved, null, small);
         if (image is null)
@@ -68,7 +72,7 @@ public sealed class PhotoProcessor(PhotoTable table, NpgsqlDataSource catalog, T
             return result;
         }
 
-        await catalog.ExecuteAsync(save ?? $"UPDATE {name} SET {photo} = $3, {photo}_at = now(), {photo}_next_at = NULL, {photo}_tries = 0 WHERE {key} = $1 AND {photo}_path = $2", cancellationToken, id, path, image);
+        await catalog.ExecuteAsync(save ?? $"UPDATE {name} SET {photo} = $3, {photo}_at = now(), {photo}_next_at = NULL, {photo}_tries = 0 WHERE {key} = $1 AND {photo}_path = $2", cancellationToken, id, path, await pictures.SaveAsync(image, cancellationToken));
         if (done is not null) await catalog.ExecuteAsync(done, cancellationToken, id);
         return ImageResult.Saved;
     }

@@ -1,5 +1,6 @@
 using Filmodex.Data;
 using Filmodex.Images;
+using Filmodex.Pictures;
 using Npgsql;
 
 namespace Filmodex.Worker.Vod;
@@ -11,18 +12,21 @@ namespace Filmodex.Worker.Vod;
 public sealed class LogoProcessor : IDisposable
 {
     private readonly NpgsqlDataSource _catalog;
+    private readonly PictureLibrary _pictures;
     private readonly ILogger<LogoProcessor> _logger;
     // Rozmiar w154 wystarcza na 48 px także na ekranach o dużej gęstości.
     private readonly ImageSource _images;
 
-    public LogoProcessor([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, TmdbLimiter limiter, IConfiguration configuration, ILogger<LogoProcessor> logger)
+    public LogoProcessor([FromKeyedServices(DbRole.Catalog)] NpgsqlDataSource catalog, PictureLibrary pictures, TmdbLimiter limiter, IConfiguration configuration, ILogger<LogoProcessor> logger)
     {
-        (_catalog, _logger) = (catalog, logger);
+        (_catalog, _pictures, _logger) = (catalog, pictures, logger);
         _images = new ImageSource(configuration, limiter, "w154", 512 * 1024, new ImageLimits(Width: 154, Height: 154, MinSide: 16, MaxSide: 1000));
     }
 
     public async Task<ImageResult> ProcessNextAsync(CancellationToken cancellationToken)
     {
+        // Bez miejsca na obrazek nie ma po co pytać TMDB.
+        if (_pictures.Problem is not null) return ImageResult.Nothing;
         // Próba jest zaliczana przed pobraniem. Kolejne po 10 i 30 minutach, a potem coraz rzadziej, najwyżej co tydzień.
         var path = (await _catalog.QueryAsync(
             """
@@ -45,8 +49,8 @@ public sealed class LogoProcessor : IDisposable
 
         await _catalog.ExecuteAsync(
             """
-            UPDATE catalog.vod_logos SET data = $2, fetched_at = now(), attempts = 0, next_fetch_at = 'infinity' WHERE path = $1
-            """, cancellationToken, path, image);
+            UPDATE catalog.vod_logos SET picture = $2, fetched_at = now(), attempts = 0, next_fetch_at = 'infinity' WHERE path = $1
+            """, cancellationToken, path, await _pictures.SaveAsync(image, cancellationToken));
         return ImageResult.Saved;
     }
 

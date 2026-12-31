@@ -95,6 +95,49 @@ Zmienisz go linią `FILMODEX_PUBLIC_URL`, zwykle przy udostępnianiu portalu w I
 - **Google:** w Google Cloud dopisz nowy adres powrotu. Zobaczysz go w **Ustawieniach**, w **Logowaniu przez Google**.
 - **Linki** z wcześniejszych wiadomości prowadzą pod stary adres, a wszyscy muszą zalogować się od nowa.
 
+## Gdzie portal trzyma obrazki
+
+Okładki, plakaty, zdjęcia osób, logotypy i avatary są w plikach, a nie w bazie. **Bez żadnych ustawień** trafiają do wolumenu Dockera na tym komputerze i nie trzeba nic robić. Przy 10 000 okładek zajmują około 1 GB.
+
+Miejsce wybierz najlepiej przed pierwszym uruchomieniem. Zmianę na działającym portalu opisuje [ADMINISTRATOR.md](ADMINISTRATOR.md), **Obrazki**.
+
+**Własny folder**, na przykład na innym dysku. Utwórz go i oddaj sobie:
+
+```
+sudo mkdir -p /mnt/dysk/filmodex-obrazki
+sudo chown "$(id -u):$(id -g)" /mnt/dysk/filmodex-obrazki
+chmod 750 /mnt/dysk/filmodex-obrazki
+```
+
+W pliku `.env` wpisz folder i numery z poleceń `id -u` oraz `id -g`. Te same numery muszą być w `FILMODEX_BACKUP_USER`, bo inaczej kopie nie odczytają obrazków:
+
+```
+FILMODEX_PICTURES_DIR=/mnt/dysk/filmodex-obrazki
+FILMODEX_PICTURES_USER=1000:1000
+```
+
+**Udział NFS** działa tak samo. Zamontuj go tak, jak opisuje **Gdzie trzymać kopie**, z opcjami `nofail` i `softerr`. Gdy udział zniknie, portal działa dalej, a zamiast okładek pokazuje zastępczą grafikę. **Kontenerów nie da się jednak uruchomić, dopóki zamontowany udział nie odpowiada.** Jeśli NAS długo nie wraca, odłącz udział poleceniem `sudo umount -l /mnt/folder` i wpisz `docker compose up -d --wait`.
+
+**Serwer S3**, także w sieci domowej. Utwórz na nim prywatny bucket tylko dla portalu i klucze z prawem do listy, odczytu, zapisu i usuwania w tym buckecie. Potem:
+
+1. Wpisz klucze do plików `secrets/s3_access_key` i `secrets/s3_secret_key`. Pliki tworzy `sh scripts/init-secrets.sh`.
+2. Dopisz do `.env`:
+
+   ```
+   FILMODEX_PICTURES=s3
+   FILMODEX_S3_URL=http://192.168.1.20:9000
+   FILMODEX_S3_BUCKET=filmodex
+   FILMODEX_S3_OFFLINE=false
+   ```
+
+   Gdy serwer używa innego regionu niż `us-east-1`, dodaj też `FILMODEX_S3_REGION`.
+
+- **`FILMODEX_S3_OFFLINE=false` pozwala API i kopiom wyjść poza sieci kontenerów.** Bez tego nie dosięgną serwera S3.
+- Adres z `http://` nie jest szyfrowany. Używaj go tylko w sieci domowej.
+- Przeglądarka nigdy nie łączy się z S3. Obrazki podaje portal, tylko zalogowanym.
+
+Gdy coś jest źle wpisane, portal się nie uruchomi. Powód pokaże `docker compose logs --tail 20 api`.
+
 ## Kopia zapasowa
 
 **Potrzebujesz dwóch rzeczy, trzymanych osobno.** Pilnuj też samej kopii bazy: są w niej adresy e-mail i listy użytkowników. Razem z kluczami pozwala odczytać również zapisane hasło poczty i sekrety serwerów.
@@ -107,7 +150,7 @@ Zmienisz go linią `FILMODEX_PUBLIC_URL`, zwykle przy udostępnianiu portalu w I
 
    Bez dwóch pierwszych **kopii bazy nie da się odtworzyć**. Reszty folderu `secrets` nie trzeba kopiować, bo da się ją utworzyć od nowa.
 
-2. **Bazy, automatycznie.** Portal sam robi kopie, sprawdza je i usuwa stare. Wskaż mu miejsce, a potem włącz kopie w panelu.
+2. **Bazy i obrazki, automatycznie.** Portal sam robi kopie, sprawdza je i usuwa stare. Wskaż mu miejsce, a potem włącz kopie w panelu.
 
 ### Gdzie trzymać kopie
 
@@ -149,7 +192,7 @@ UUID=wpisz-numer  /mnt/kopie  exfat  nofail,uid=1000,gid=1000,umask=077  0  0
 192.168.1.20:/volume1/filmodex  /mnt/kopie  nfs  nofail,_netdev,softerr,timeo=100,retrans=3  0  0
 ```
 
-Opcja `softerr` sprawia, że po utracie sieci kopia kończy się błędem, zamiast czekać bez końca.
+Opcja `softerr` sprawia, że po utracie sieci kopia szybko kończy się błędem. Bez niej portal przerywa kopię po 10 minutach bez postępu.
 
 **Udział SMB (Windows, Samba, NAS).** Zainstaluj pakiet `cifs-utils`. Hasło trzymaj w pliku poza folderem `portal`, żeby nie trafiło do Gita ani do kopii. Utwórz go poleceniem `sudo nano /etc/filmodex-smb`:
 
@@ -179,6 +222,13 @@ Udział SMB nie zna uprawnień Linuksa, dlatego właściciela i prawa podaje si�
 
 Zasady i ostrzeżenia opisuje [ADMINISTRATOR.md](ADMINISTRATOR.md), **Kopie zapasowe**.
 
+### Co jest w folderze kopii
+
+- `filmodex-RRRRMMDD-GGMMSS`: jedna kopia obu baz z listą jej obrazków w pliku `obrazki.sha256`.
+- `obrazki`: obrazki wszystkich kopii, każdy zapisany raz. Następna kopia dokłada tylko nowe. Portal usuwa z niego te, których nie potrzebuje już żadna kopia.
+
+**Gdy przenosisz kopię w inne miejsce, zabierz też folder `obrazki`** i połóż go obok. Sama kopia bazy wystarczy do odtworzenia danych, ale bez obrazków.
+
 ### Kopia ręczna
 
 To polecenie robi kopię od razu, także wtedy, gdy panel nie działa:
@@ -206,7 +256,7 @@ sh scripts/restore.sh backup/filmodex-20261226-030000
    mkdir secrets
    ```
 
-3. Wstaw swój plik `.env` i folder z kopią, a potem wpisz:
+3. Wstaw swój plik `.env`, folder z kopią i leżący obok niego folder `obrazki`, a potem wpisz:
 
    ```
    sh scripts/init-secrets.sh
@@ -216,6 +266,8 @@ sh scripts/restore.sh backup/filmodex-20261226-030000
 
 Po odtworzeniu:
 
+- Obrazki wracają do miejsca ustawionego w `.env`, także innego niż to, z którego powstała kopia. Kopie z wcześniejszych wersji portalu też działają: obrazki są w ich bazie, a portal sam przeniesie je do plików.
+- Gdy skrypt pisze, że obrazki nie zostały odtworzone, sprawdź miejsce na obrazki i uruchom podane polecenie `scripts/pictures.sh restore`. Danych nie trzeba odtwarzać drugi raz.
 - Wszyscy logują się ponownie. Hasła i drugi krok są takie jak w dniu kopii.
 - Harmonogram kopii i potwierdzenie folderu są takie jak w dniu kopii. Sprawdź je w panelu.
 - Serwery Jellyfin połączą się same i wyślą wszystkie filmy od nowa. Tylko serwer podłączony lub ponownie podłączony po dniu kopii trzeba podłączyć jeszcze raz.
@@ -236,6 +288,12 @@ docker compose up -d --wait
 ```
 
 Zapisz wersję, którą pokaże `git describe`. Możesz do niej wrócić. `init-secrets.sh` dopisuje tylko brakujące klucze. Foldery `secrets` i `backup` oraz plik `.env` zostają bez zmian.
+
+Przy przejściu na wersję, która trzyma obrazki poza bazą:
+
+- **Najpierw uruchom `sh scripts/init-secrets.sh`.** Bez nowych, pustych plików na klucze S3 portal się nie uruchomi.
+- Obrazki przenoszą się same w tle. Przy 10 000 okładek trwa to kilka minut, a portal działa normalnie. Postęp widać w **Kopiach zapasowych**, a baza zmniejsza się na końcu.
+- Na czas przenoszenia potrzeba tyle wolnego miejsca, ile zajmują obrazki.
 
 Zmiany w strukturze bazy wykonają się same.
 
