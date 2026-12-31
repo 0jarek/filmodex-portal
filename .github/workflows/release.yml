@@ -24,7 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The tag must match the version in the footer
-        run: grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" web/src/version.json
+        run: |
+          grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" web/src/version.json
       - name: Build and push
         env:
           IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.name }}
