@@ -8,6 +8,14 @@ Własny katalog filmów i seriali dla jednego lub wielu serwerów [Jellyfin](htt
 
 > **0.10 beta.** Portal działa i ma automatyczne testy, ale jest młody. Rób kopie zapasowe i [zgłaszaj błędy](https://github.com/0jarek/filmodex-portal/issues).
 
+<p align="center">
+<img src="docs/images/movies.webp" width="38%" alt="Lista filmów">
+<img src="docs/images/title.webp" width="42%" alt="Strona filmu">
+<img src="docs/images/phone.webp" width="16%" alt="Telefon">
+</p>
+
+*Na zrzutach jest zmyślona biblioteka.*
+
 ## Co potrafi
 
 - **Jeden katalog dla wielu serwerów.** Każdy widzi tylko serwery, do których ma przypisanie. Kopie tego samego tytułu są razem, z rozdzielczością, HDR, ścieżkami dźwięku i napisami.

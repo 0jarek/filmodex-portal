@@ -8,6 +8,14 @@ A self-hosted catalogue of movies and series for one or many [Jellyfin](https://
 
 > **0.10 beta.** The portal works and is tested automatically, but it is young. Make backups, and please [report problems](https://github.com/0jarek/filmodex-portal/issues).
 
+<p align="center">
+<img src="docs/images/movies.webp" width="38%" alt="Movie list">
+<img src="docs/images/title.webp" width="42%" alt="Title page">
+<img src="docs/images/phone.webp" width="16%" alt="Phone">
+</p>
+
+*Screenshots show an invented library.*
+
 ## What it does
 
 - **One catalogue for many servers.** Each person sees only the servers assigned to them. Copies of the same title are shown together, with resolution, HDR, audio tracks and subtitles.
