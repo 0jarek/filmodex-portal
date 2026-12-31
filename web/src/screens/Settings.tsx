@@ -42,6 +42,7 @@ export function Settings({ skin, onChanged }: { skin?: SkinChoice; onChanged: ()
         <Link to="/mail">{t('mail.title')}</Link>
         <Link to="/settings/google">{t('google.settings')}</Link>
         <Link to="/settings/backups">{t('backups.title')}</Link>
+        <Link to="/settings/legal">{t('legal.adminTitle')}</Link>
       </Heading>
       <p>{t('settings.hint')}</p>
       {alert || loadAlert}

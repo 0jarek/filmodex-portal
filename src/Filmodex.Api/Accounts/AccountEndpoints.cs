@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Filmodex.Api.Http;
+using Filmodex.Api.Legal;
 using Filmodex.Api.Mail;
 using Filmodex.Data;
 using Npgsql;
@@ -13,7 +14,8 @@ public sealed record LoginRequest(string? Email, string? Password);
 
 public sealed record EmailRequest(string? Email, string? Language);
 public sealed record TokenRequest(string? Token, string? Language = null);
-public sealed record JoinRequest(string? Token, string? DisplayName, string? Password);
+/// <param name="Terms">Wersja regulaminu, którą ta osoba zaakceptowała na formularzu.</param>
+public sealed record JoinRequest(string? Token, string? DisplayName, string? Password, int? Terms = null);
 public sealed record ResetRequest(string? Token, string? Password, string? Language);
 
 /// <summary>Wszystko, co działa bez zalogowania: pierwszy administrator, logowanie i linki jednorazowe.</summary>
@@ -46,11 +48,11 @@ public static class AccountEndpoints
         app.MapPost("/api/registration", (EmailRequest request, HttpContext context, RateLimiter limiter, LinkRequests links) =>
             RequestLinkAsync("registration", request, context, limiter, links)).AllowAnonymous();
         app.MapPost("/api/join/check", async Task<IResult> (
-            TokenRequest request, HttpContext context, RateLimiter limiter, AccountStore accounts, CancellationToken cancellationToken) =>
+            TokenRequest request, HttpContext context, RateLimiter limiter, AccountStore accounts, LegalPages legal, CancellationToken cancellationToken) =>
         {
             if (await LinkLimitAsync(context, limiter) is { } limited) return limited;
             return await accounts.FindLinkAsync(request.Token, "invitation", cancellationToken) is { } email
-                ? Results.Ok(new { email }) : InvalidLink;
+                ? Results.Ok(new { email, termsVersion = await legal.VersionAsync(cancellationToken) }) : InvalidLink;
         }).AllowAnonymous();
         app.MapPost("/api/join", JoinAsync).AllowAnonymous();
         app.MapPost("/api/email-verification", async Task<IResult> (
@@ -84,15 +86,17 @@ public static class AccountEndpoints
 
     private static async Task<IResult> JoinAsync(
         JoinRequest request, HttpContext context, RateLimiter limiter, PasswordHasher hasher, SignIn signIn, AccountStore accounts,
-        CancellationToken cancellationToken)
+        LegalPages legal, CancellationToken cancellationToken)
     {
         if (await LinkLimitAsync(context, limiter) is { } limited) return limited;
         if (await accounts.FindLinkAsync(request.Token, "invitation", cancellationToken) is null) return InvalidLink;
         if (AccountRules.Name(request.DisplayName) is not { } name) return AccountRules.InvalidName;
         if (!AccountRules.IsPassword(request.Password)) return AccountRules.InvalidPassword;
+        if (request.Terms is not { } terms) return LegalPages.TermsRequired;
+        if (terms != await legal.VersionAsync(cancellationToken)) return LegalPages.TermsChanged;
 
         var hash = await hasher.HashAsync(request.Password!, cancellationToken);
-        var (userId, error) = await accounts.JoinAsync(AccountStore.Hash(request.Token), name, hash, cancellationToken);
+        var (userId, error) = await accounts.JoinAsync(AccountStore.Hash(request.Token), name, hash, cancellationToken, terms: terms);
         if (error == "account_exists") return new ApiError(409, error, "Konto z tym adresem już istnieje.");
         if (error is not null) return InvalidLink;
         return await signIn.StampAsync(userId, cancellationToken) is { } stamp
@@ -112,7 +116,7 @@ public static class AccountEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<object> GetSessionAsync(HttpContext context, TestAdmin testAdmin, LoginFlows flows, Skins skins, Avatars avatars)
+    private static async Task<object> GetSessionAsync(HttpContext context, TestAdmin testAdmin, LoginFlows flows, Skins skins, Avatars avatars, LegalPages legal)
     {
         var user = context.User;
         var (own, common) = await skins.FindAsync(user, context.RequestAborted);
@@ -132,6 +136,8 @@ public static class AccountEndpoints
                 avatar = await avatars.OwnAsync(user.Id(), context.RequestAborted),
                 isTestAccount = user.HasClaim(claim => claim.Type == SessionAuthentication.TestAccountClaim),
             },
+            // Wersja regulaminu do zaakceptowania. Null: nie trzeba o nic pytać.
+            termsToAccept = await legal.ToAcceptAsync(user.Id(), context.RequestAborted),
             skin,
             csrfToken = SessionStore.CsrfToken(context.Request.Cookies[SessionStore.CookieName]!),
         };

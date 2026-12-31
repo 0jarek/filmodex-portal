@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2 beta
+
+- **Statistics for administrators:** the catalogue, servers, how complete and how old the data is, new titles over time. A server administrator sees only their own servers. The main administrator also sees sign-ins and last activity.
+- **Privacy policy, cookies and terms of use** in English and Polish, with texts you can change. Fill in who runs the portal in **Settings → Privacy and terms**.
+- **After the update everybody except main administrators is asked to accept the terms.** Read the default texts first and correct them if needed.
+- Fixed: a backup could, very rarely, be reported as failed when one of its steps ended at the moment of a progress check.
+
 ## 0.10.1 beta
 
 - Covers and photos are kept in files, not in the database: in a Docker volume, your own folder or on an S3 server. The database is much smaller and backups are several times faster.

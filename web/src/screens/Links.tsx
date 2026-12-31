@@ -5,8 +5,9 @@ import { api, ApiError } from '../api'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Entry } from '../components/Entry'
-import { Field } from '../components/Field'
+import { Checkbox, Field } from '../components/Field'
 import { Form } from '../components/Form'
+import { LegalLinks } from '../components/LegalLinks'
 import { Message } from '../components/Message'
 import { NewPassword, readPassword } from '../components/NewPassword'
 import { openGoogle } from '../google'
@@ -44,6 +45,7 @@ export function RequestLink({ kind }: { kind: 'forgot' | 'register' }) {
           >
             <p>{t(`${kind}.hint`)}</p>
             <Field label={t('email')} name="email" type="email" autoComplete="username" required />
+            {kind === 'register' && <LegalLinks newTab />}
           </Form>
         )}
       </Card>
@@ -57,24 +59,30 @@ export function Join({ google, onSignedIn }: { google: boolean; onSignedIn: () =
   const token = useToken()
   const navigate = useNavigate()
   const { run, alert } = useAction()
-  const [email, setEmail] = useState<string>()
+  const [invited, setInvited] = useState<{ email: string; termsVersion: number }>()
   const [viaGoogle, setViaGoogle] = useState(false)
 
-  useEffect(() => {
-    void run(async () => setEmail((await api<{ email: string }>('POST', '/api/join/check', { token })).email))
-  }, [])
+  const check = async () => setInvited(await api('POST', '/api/join/check', { token }))
+  useEffect(() => void run(check), [])
+  const email = invited?.email
 
   return (
     <Entry>
       {alert}
-      {email && (
+      {invited && (
         <Card>
           <Form
             title={t('join.title')}
             submit={t(viaGoogle ? 'google.continue' : 'join.submit')}
             action={async (data) => {
               if (viaGoogle) return openGoogle('join', { token, displayName: data.get('displayName') })
-              await api('POST', '/api/join', { token, displayName: data.get('displayName'), password: readPassword(data) })
+              try {
+                await api('POST', '/api/join', { token, displayName: data.get('displayName'), password: readPassword(data), terms: invited.termsVersion })
+              } catch (error) {
+                // Nowa wersja odznacza pole, bo zgoda dotyczyła poprzedniej.
+                if (error instanceof ApiError && error.code === 'terms_changed') await check()
+                throw error
+              }
               await navigate('/')
               await onSignedIn()
             }}
@@ -82,6 +90,9 @@ export function Join({ google, onSignedIn }: { google: boolean; onSignedIn: () =
             <Field label={t('email')} value={email} autoComplete="username" readOnly />
             <Field label={t('displayName')} hint={t('displayNameHint')} name="displayName" autoComplete="nickname" minLength={2} maxLength={50} required />
             {!viaGoogle && <NewPassword />}
+            {/* Przez Google konto powstaje na stronie Google, więc portal pyta o regulamin zaraz po powrocie. */}
+            {!viaGoogle && <Checkbox key={invited.termsVersion} label={t('legal.accept')} name="terms" required />}
+            <LegalLinks newTab />
           </Form>
           {google && (
             <Button kind="link" onClick={() => setViaGoogle(!viaGoogle)}>

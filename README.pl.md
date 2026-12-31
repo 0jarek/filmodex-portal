@@ -25,7 +25,7 @@ Własny katalog filmów i seriali dla jednego lub wielu serwerów [Jellyfin](htt
 - **Historia oglądania i ulubione** z Jellyfina, dla osób, które połączą konto.
 - **Podpowiedzi** z powodem, grupy, wspólny wybór filmu i głosowania.
 - **Kalendarz premier,** śledzenie, prośby o tytuły, własne listy i powiadomienia.
-- **Dla administratorów:** moderacja, brakujące odcinki, duplikaty, podejrzane pliki, automatyczne kopie z rotacją, zaproszenia, role, passkeys i drugi krok logowania.
+- **Dla administratorów:** statystyki, moderacja, brakujące odcinki, duplikaty, podejrzane pliki, automatyczne kopie z rotacją, zaproszenia, role, passkeys i drugi krok logowania.
 - **Trzy wyglądy,** język polski i angielski oraz instalacja jako aplikacja z przeglądarki.
 
 Portal potrzebuje [pluginu Filmodex](https://github.com/0jarek/filmodex-plugin) w Jellyfinie. To plugin łączy się z portalem, nigdy odwrotnie, więc Jellyfin nie musi być dostępny z Internetu.
@@ -81,6 +81,7 @@ Powrót do poprzedniej wersji opisuje [instrukcja instalacji](docs/pl/INSTALACJA
 - Wszystko zostaje na Twoim komputerze. Nie ma telemetrii.
 - Domyślnie z Internetem łączy się tylko jeden kontener, worker. [Pełna lista adresów](docs/pl/ADMINISTRATOR.md#połączenia-z-internetem) jest w podręczniku.
 - Baza nie ma dostępu do Internetu, a każdy kontener ma tylko te hasła, których potrzebuje.
+- Polityka prywatności, opis ciasteczek i regulamin są gotowe do zmiany. Nie ma ciasteczek reklamowych ani śledzących.
 - Historia oglądania, lista „Chcę obejrzeć” i podpowiedzi są prywatne, także wobec administratorów.
 
 Znasz lukę w zabezpieczeniach? Zobacz [SECURITY.md](SECURITY.md).

@@ -39,7 +39,7 @@ public sealed class AccountStore([FromKeyedServices(DbRole.Identity)] NpgsqlData
         (await database.QueryAsync($"SELECT l.email FROM identity.links l WHERE {ValidLink}", row => row.GetString(0),
             cancellationToken, Hash(token), kind)).FirstOrDefault();
 
-    public async Task<(Guid UserId, string? Error)> JoinAsync(byte[] tokenHash, string name, string? passwordHash, CancellationToken cancellationToken, GoogleIdentity? google = null)
+    public async Task<(Guid UserId, string? Error)> JoinAsync(byte[] tokenHash, string name, string? passwordHash, CancellationToken cancellationToken, GoogleIdentity? google = null, int? terms = null)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -50,10 +50,10 @@ public sealed class AccountStore([FromKeyedServices(DbRole.Identity)] NpgsqlData
         var userId = Guid.CreateVersion7();
         var created = await transaction.ExecuteAsync(
             """
-            INSERT INTO identity.users (user_id, email, email_normalized, display_name, password_hash, email_verified_at)
-            VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END) ON CONFLICT (email_normalized) DO NOTHING
+            INSERT INTO identity.users (user_id, email, email_normalized, display_name, password_hash, email_verified_at, terms_version, terms_accepted_at)
+            VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END, $7::integer, CASE WHEN $7::integer IS NOT NULL THEN now() END) ON CONFLICT (email_normalized) DO NOTHING
             """, cancellationToken, userId, links[0].Email, AccountRules.Normalize(links[0].Email), name, passwordHash,
-            links[0].Mailed || (google is { EmailVerified: true } && AccountRules.Normalize(google.Email) == AccountRules.Normalize(links[0].Email)));
+            links[0].Mailed || (google is { EmailVerified: true } && AccountRules.Normalize(google.Email) == AccountRules.Normalize(links[0].Email)), terms);
         if (created == 0) return (default, "account_exists");
         if (google is not null && !await AddGoogleAsync(transaction, userId, google, cancellationToken)) return (default, "google_taken");
         await AuditLog.WriteAsync(transaction, userId, "joined", cancellationToken, userId);

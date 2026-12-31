@@ -28,6 +28,8 @@ public static partial class NewsletterCleaner
     private static readonly string[] Attributes =
         ["href", "title", "lang", "dir", "role", "align", "valign", "width", "height", "bgcolor", "border", "cellpadding", "cellspacing", "colspan", "rowspan", "style"];
 
+    private static readonly string[] Plain = ["href", "title", "lang", "dir", "colspan", "rowspan"];
+
     // Bez żadnej właściwości, która przyjmuje adres, i bez położenia, które mogłoby zasłonić link do wypisania się.
     private static readonly string[] Styles =
     [
@@ -48,7 +50,8 @@ public static partial class NewsletterCleaner
     [GeneratedRegex(@"^(?:https?://)?(?<host>[\w-]+(?:\.[\w-]+)+)(?:[:/?#]\S*)?$", RegexOptions.IgnoreCase)]
     private static partial Regex LooksLikeAddress();
 
-    public static (string Html, string Text, IReadOnlyList<Removed> Removed) Clean(string html)
+    /// <param name="styles">false: bez wyglądu z atrybutów. Zostają odnośniki, język i układ tabeli.</param>
+    public static (string Html, string Text, IReadOnlyList<Removed> Removed) Clean(string html, bool styles = true)
     {
         var removed = new Dictionary<(string Kind, string Name), int>();
         void Note(string kind, string name)
@@ -59,8 +62,8 @@ public static partial class NewsletterCleaner
 
         var cleaner = new HtmlSanitizer(new HtmlSanitizerOptions
         {
-            AllowedTags = Tags.ToHashSet(StringComparer.OrdinalIgnoreCase), AllowedAttributes = Attributes.ToHashSet(StringComparer.OrdinalIgnoreCase),
-            AllowedCssProperties = Styles.ToHashSet(StringComparer.OrdinalIgnoreCase), AllowedSchemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "https", "mailto" },
+            AllowedTags = Tags.ToHashSet(StringComparer.OrdinalIgnoreCase), AllowedAttributes = (styles ? Attributes : Plain).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            AllowedCssProperties = (styles ? Styles : []).ToHashSet(StringComparer.OrdinalIgnoreCase), AllowedSchemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "https", "mailto" },
             UriAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "href" }, AllowedAtRules = new HashSet<CssRuleType>(), AllowDataAttributes = false,
         });
         cleaner.RemovingTag += (_, e) => Note(e.Tag.LocalName == "img" ? "image" : "tag", e.Tag.LocalName == "img" ? e.Tag.GetAttribute("src") ?? "" : e.Tag.LocalName);

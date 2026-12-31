@@ -30,6 +30,7 @@ public sealed class SessionStore([FromKeyedServices(DbRole.Identity)] NpgsqlData
             SELECT $1, user_id, now() + interval '7 days', $4 FROM account
             """, context.RequestAborted, Hash(token), userId, stamp, agent.Length > 300 ? agent[..300] : agent);
         if (created == 0) return null;
+        await SeenAsync(userId, context.RequestAborted);
         context.Response.Cookies.Append(CookieName, token, Options(TimeSpan.FromDays(30)));
         return token;
     }
@@ -58,10 +59,16 @@ public sealed class SessionStore([FromKeyedServices(DbRole.Identity)] NpgsqlData
                     expires_at = least(now() + interval '7 days', created_at + interval '30 days')
                 WHERE token_hash = $1
                 """, cancellationToken, hash);
+            // Osobno, bo zmiana hasła blokuje najpierw konto, a potem sesje. W jednej transakcji mogłyby się zakleszczyć.
+            await SeenAsync(found[0].User.UserId, cancellationToken);
         }
 
         return found[0].User;
     }
+
+    /// <summary>Zostaje po wylogowaniu, więc administrator wie, kto z portalu korzysta.</summary>
+    private Task SeenAsync(Guid userId, CancellationToken cancellationToken) =>
+        database.ExecuteAsync("UPDATE identity.users SET last_seen_at = now() WHERE user_id = $1", cancellationToken, userId);
 
     public async Task DeleteAsync(HttpContext context, string token)
     {

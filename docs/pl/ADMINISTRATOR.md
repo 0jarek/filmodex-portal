@@ -847,6 +847,59 @@ docker compose cp api:/pictures/. /mnt/dysk/filmodex-obrazki
 
 Wpisz `FILMODEX_PICTURES_DIR` i `FILMODEX_PICTURES_USER` do `.env`, a potem `docker compose up -d --wait`. Obrazki dodane w trakcie kopiowania portal pobierze jeszcze raz sam. Avatary zmienione w tym czasie wrócą do domyślnych.
 
+## Statystyki
+
+**Administracja → Statystyki** pokazuje same liczby. Portal liczy je przy otwarciu i nie łączy się po nie z Internetem.
+
+| Część | Co w niej jest | Kto widzi |
+|---|---|---|
+| Katalog | filmy, seriale i odcinki na serwerach, tytuły powtarzające się na kilku, moderacja; także tytuły dodane przez portal z powodem i kwarantanna | te dwie ostatnie liczby tylko główny administrator |
+| Serwery Jellyfin | zawartość, miejsce na dysku, jakość, polski dźwięk, stan, ostatnia synchronizacja i wersja pluginu | każdy administrator, swoje serwery |
+| Dane | jaka część tytułów ma opis, plakat, oceny, obsadę, serwisy VOD i listę odcinków, osobno dla każdego źródła, a także wiek danych i kolejka | każdy administrator, swoje tytuły |
+| Nowe tytuły w czasie | ostatnie 12 tygodni i 12 miesięcy | każdy administrator, swoje serwery |
+| Konta | aktywne osoby, logowania, ich sposób, ostatnia aktywność i maile | główny administrator |
+| Portal | wielkość baz i obrazków, ostatnia udana kopia i wersja | główny administrator |
+
+- **Administrator serwera widzi liczby policzone tylko z jego serwerów.** Nie zobaczy czasu kolejki ani niczego, z czego dałoby się wywnioskować zawartość cudzych.
+- **Wiek danych** liczy się z ustawień w części [Jak stare mogą być dane](#jak-stare-mogą-być-dane).
+- **Aktywna osoba** to ta, która otwierała portal w podanym czasie. Portal pamięta tylko ostatnią aktywność, bez historii.
+- **Logowania pochodzą z dziennika zdarzeń**, który trzyma je rok.
+- **Nie ma tu nic o tym, kto co ogląda, ocenia, śledzi ani czego szuka.**
+
+## Prywatność, ciasteczka i regulamin
+
+Na dole każdej strony są trzy odsyłacze: **Polityka prywatności**, **Ciasteczka** i **Regulamin**. Każdy otworzy je bez logowania. Portal ma gotowe teksty po polsku i angielsku. Zmienisz je w **Ustawienia → Prywatność i regulamin**.
+
+**Co musisz uzupełnić:** imię i nazwisko albo nazwę, adres i kontakt osoby, która prowadzi portal. Dopóki brakuje choć jednej z tych rzeczy, na każdym ekranie widzisz przypomnienie. Te dane są publiczne.
+
+**Domyślne teksty nie są poradą prawną.** Opisują, jak działa portal, ale nie znają Twojej sytuacji. Sprawdź przede wszystkim:
+
+- z jakiego serwera poczty korzystasz i gdzie trzymasz kopie,
+- czy udostępniasz portal przez Cloudflare i czy masz włączone logowanie przez Google,
+- jak długo zostają kopie zapasowe,
+- czy z portalu korzystają dzieci.
+
+### Zmiana tekstu
+
+1. Wybierz stronę i język. Każdy język zmieniasz osobno.
+2. Popraw HTML. Znaczniki `{{portal}}`, `{{prowadzący}}`, `{{adres}}` i `{{kontakt}}` portal zastąpi danymi.
+3. Wybierz **Podgląd**. Zobaczysz tekst i to, co portal z niego usunął: style, obrazki i skrypty.
+4. Zapisz. **Przywróć domyślny** usuwa Twój tekst.
+
+Portal nie przechowuje poprzednich wersji. Przed zmianą zapisz sobie kopię.
+
+### Akceptacja regulaminu
+
+- **Nowa osoba** akceptuje regulamin przy zakładaniu konta. Portal zapisuje datę i wersję. Kto zakłada konto przez Google, widzi pytanie zaraz po powrocie do portalu.
+- **Obecne konta** portal pyta przy następnym wejściu. Bez zgody można otworzyć tylko te trzy strony i swoje konto, wylogować się albo usunąć konto.
+- **Po istotnej zmianie** wybierz **Zmiana jest istotna, zapytaj ponownie**. Sam zapis tekstu nikogo o nic nie pyta.
+- **Głównych administratorów portal nie pyta**, więc nie odetną się od niego. Konta testowego też nie.
+- Pytanie zasłania ekrany portalu, ale nie blokuje API ani maili.
+
+### Ciasteczka
+
+Portal zapisuje w przeglądarce tylko to, czego potrzebuje do działania, dlatego nie ma paska z prośbą o zgodę. Pełna lista jest na stronie **Ciasteczka**. Jeśli przed portalem stoi inna usługa, która dodaje własne ciasteczka, dopisz je do tekstu.
+
 ## Dziennik zdarzeń
 
 W **Użytkownikach** wybierz **Dziennik zdarzeń**. Zobaczysz logowania i ich sposób, zmiany zabezpieczeń, zaproszenia, zmiany ról, blokady oraz zmiany serwerów i ustawień. Wpisy znikają po roku, także te z adresami zaproszonych osób. Zmiany filmów są w **Historii zmian**.

@@ -6,6 +6,7 @@ import { Empty } from '../components/Empty'
 import { Heading } from '../components/Heading'
 import { PersonLink, type PersonRef } from '../components/PersonLink'
 import { Select } from '../components/Select'
+import { Charts, Tile, Tiles } from '../components/Tiles'
 import { countryName, formatDay, formatLength } from '../format'
 import { genreName } from '../genres'
 import { useLoad } from '../useAction'
@@ -94,7 +95,7 @@ export function Stats() {
         </Empty>
       ) : (
         <>
-          <dl className={styles.tiles}>
+          <Tiles>
             <Tile label={t('stats.films')} value={number(data.films)} />
             <Tile label={t('stats.series')} value={number(data.series)} />
             <Tile label={t('stats.episodes')} value={number(data.episodes)} />
@@ -102,7 +103,7 @@ export function Stats() {
             {data.longest && <Tile wide label={t('stats.longest')} value={<Link to={`/movies/${data.longest.mediaId}`}>{data.longest.title}</Link>} note={t('movie.minutes', { count: data.longest.minutes })} />}
             {event(t(data.year === null ? 'stats.firstEver' : 'stats.first'), data.first)}
             {event(t(data.year === null ? 'stats.lastEver' : 'stats.last'), data.last)}
-          </dl>
+          </Tiles>
           <BarTable
             title={t(data.year === null ? 'stats.byYear' : 'stats.byMonth')}
             note={t('stats.byTime')}
@@ -110,7 +111,7 @@ export function Stats() {
             heads={[t('stats.films'), t('stats.episodes'), t('stats.time')]}
             bars={data.periods.map((row) => ({ key: row.period, label: data.year === null ? row.period : month(row.period), size: row.minutes, cells: [number(row.films), number(row.episodes), row.minutes > 0 ? formatLength(row.minutes * 60, i18n.language) : '–'] }))}
           />
-          <div className={styles.charts}>
+          <Charts>
             {counted(t('stats.genres'), t('stats.genre'), data.genres, (value) => genreName(t, value, value), String)}
             {counted(t('stats.countries'), t('stats.country'), data.countries, (value) => countryName(value, i18n.language), String)}
             {counted(t('stats.decades'), t('stats.decade'), data.decades, (value) => t('stats.decadeName', { year: value, end: value + 9 }), String)}
@@ -123,22 +124,9 @@ export function Stats() {
                 {compared(t('stats.community'), data.ratings.community)}
               </div>
             )}
-          </div>
+          </Charts>
         </>
       )}
     </>
-  )
-}
-
-/** Na telefonie krótkie liczby stoją po dwie obok siebie, a kafelek z tytułem (wide) zajmuje cały wiersz. */
-function Tile({ label, value, note, wide }: { label: string; value: ReactNode; note?: string; wide?: boolean }) {
-  return (
-    <div className={wide ? styles.wide : undefined}>
-      <dt>{label}</dt>
-      <dd>
-        <b>{value}</b>
-        {note && <small>{note}</small>}
-      </dd>
-    </div>
   )
 }

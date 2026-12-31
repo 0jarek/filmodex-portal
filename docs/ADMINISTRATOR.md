@@ -841,6 +841,59 @@ docker compose cp api:/pictures/. /mnt/disk/filmodex-pictures
 
 Add `FILMODEX_PICTURES_DIR` and `FILMODEX_PICTURES_USER` to `.env`, then type `docker compose up -d --wait`. The portal downloads pictures added during copying again by itself. Avatars changed during that time return to the default ones.
 
+## Statistics
+
+**Administration → Statistics** shows numbers only. The portal counts them when you open the screen and does not connect to the Internet for them.
+
+| Part | What it contains | Who sees it |
+|---|---|---|
+| Catalog | movies, series and episodes on servers, titles repeated on several of them, moderation; also titles added by the portal with the reason, and the quarantine | the last two only the main administrator |
+| Jellyfin servers | content, disk space, quality, Polish audio, state, last synchronisation and plugin version | every administrator, own servers |
+| Data | what share of titles has a description, poster, ratings, cast, streaming services and an episode list, separately for each source, and also the data age and the queue | every administrator, own titles |
+| New titles over time | the last 12 weeks and 12 months | every administrator, own servers |
+| Accounts | active people, sign-ins, how they sign in, last activity and e-mails | main administrator |
+| Portal | size of the databases and pictures, last successful backup and version | main administrator |
+
+- **A server administrator sees numbers counted only from their own servers.** They do not see the queue time or anything that would reveal what other servers contain.
+- **Data age** follows the settings in [How old data can be](#how-old-data-can-be).
+- **An active person** is one who opened the portal in the given time. The portal remembers only the last activity, with no history.
+- **Sign-ins come from the event log**, which keeps them for a year.
+- **Nothing here says who watches, rates, follows or searches for what.**
+
+## Privacy, cookies and terms of use
+
+At the bottom of every page there are three links: **Privacy policy**, **Cookies** and **Terms of use**. Anyone can open them without signing in. The portal has ready texts in Polish and English. You can change them in **Settings → Privacy and terms**.
+
+**What you must fill in:** the name, address and contact of whoever runs the portal. While any of these is missing, you see a reminder on every screen. These details are public.
+
+**The default texts are not legal advice.** They describe how the portal works, but they do not know your situation. Check above all:
+
+- which mail server you use and where you keep backups,
+- whether you make the portal available through Cloudflare and have Google sign-in turned on,
+- how long backups are kept,
+- whether children use the portal.
+
+### Changing a text
+
+1. Choose the page and the language. You change each language separately.
+2. Edit the HTML. The portal replaces the markers `{{portal}}`, `{{operator}}`, `{{address}}` and `{{contact}}` with your details.
+3. Choose **Preview**. You see the text and what the portal removed from it: styles, images and scripts.
+4. Save. **Restore default** deletes your text.
+
+The portal does not keep previous versions. Save a copy before you make a change.
+
+### Accepting the terms
+
+- **A new person** accepts the terms when creating an account. The portal stores the date and version. Someone who creates an account through Google sees the question right after returning to the portal.
+- **Existing accounts** are asked the next time they open the portal. Without accepting, a person can open only these three pages and their account, sign out or delete the account.
+- **After a significant change** choose **The change is significant, ask again**. Saving a text alone does not ask anyone.
+- **Main administrators are never asked**, so they cannot lock themselves out. Neither is the test account.
+- The question covers the portal's screens, but does not block the API or e-mails.
+
+### Cookies
+
+The portal stores in the browser only what it needs to work, so there is no consent bar. The full list is on the **Cookies** page. If another service in front of the portal adds its own cookies, add them to the text.
+
 ## Event log
 
 In **Users** choose **Event log**. You see sign-ins and their method, security changes, invitations, role changes, blocks, and changes to servers and settings. Entries disappear after a year, including those with invited people's addresses. Movie changes are in **Change history**.

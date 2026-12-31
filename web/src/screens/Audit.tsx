@@ -39,7 +39,8 @@ export function Audit() {
     const refreshed = typeof details?.titles === 'number' ? t('audit.refreshed', details) : undefined
     const age = typeof details?.oldDays === 'number' ? t('audit.dataAge', details) : undefined
     const limit = typeof details?.sixMonths === 'boolean' ? t(details.sixMonths ? 'audit.sixMonthsOn' : 'audit.sixMonthsOff') : undefined
-    return [subject !== actor && subject, instance && <ServerName name={instance} />, roles, status, method, sign, vod, limit, age, refreshed, details?.email, details?.name, details?.host].filter(Boolean) as ReactNode[]
+    const legal = typeof details?.legalPage === 'string' ? `${t(`legal.pages.${details.legalPage}`)}, ${t(`newsletter.languages.${details.language}`)}` : undefined
+    return [subject !== actor && subject, instance && <ServerName name={instance} />, roles, status, method, sign, vod, limit, age, refreshed, legal, details?.email, details?.name, details?.host].filter(Boolean) as ReactNode[]
   }
 
   return (

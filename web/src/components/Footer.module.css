@@ -5,3 +5,7 @@
   font-size: var(--text-small);
   text-align: center;
 }
+
+.footer p {
+  margin: 0;
+}

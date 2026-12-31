@@ -283,6 +283,19 @@ public sealed class BackupRunnerTests : IAsyncLifetime
 
             return true;
         }, Token));
+        // Praca, która kończy się w tej samej chwili co czas oczekiwania, kończy się swoim wynikiem albo jako „stoi”, a nigdy innym błędem.
+        await Parallel.ForAsync(0, 400, new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = Token }, async (_, token) =>
+        {
+            var tight = new Progress(TimeSpan.FromMilliseconds(20));
+            try
+            {
+                Assert.True(await tight.WatchAsync(Task.Delay(20, token).ContinueWith(_ => true, token), token));
+            }
+            catch (BackupException exception)
+            {
+                Assert.Equal("stalled", exception.Code);
+            }
+        });
         // Zatrzymanie kontenera nie czeka na zawieszoną operację.
         using var stop = new CancellationTokenSource(100);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new Progress(TimeSpan.FromMinutes(5)).RunAsync(gate.Wait, stop.Token));

@@ -4,9 +4,11 @@
 
 ## Założenie konta
 
-Potrzebujesz zaproszenia od administratora. Otwórz link, wpisz nazwę wyświetlaną i hasło (co najmniej 12 znaków). Link działa raz, przez 7 dni. Jeśli administrator włączył Google, zamiast hasła możesz użyć konta Google.
+Potrzebujesz zaproszenia od administratora. Otwórz link, wpisz nazwę wyświetlaną i hasło (co najmniej 12 znaków) i zaakceptuj regulamin. Link działa raz, przez 7 dni. Jeśli administrator włączył Google, zamiast hasła możesz użyć konta Google.
 
-Nazwę wyświetlaną zobaczą moderatorzy i administratorzy serwerów, a także Twoi znajomi i osoby z Twoich grup. Twój adres e-mail widzi tylko główny administrator.
+Nazwę wyświetlaną zobaczą moderatorzy i administratorzy serwerów, a także Twoi znajomi i osoby z Twoich grup. Twój adres e-mail widzi tylko główny administrator. Widzi też, kiedy logujesz się do portalu i kiedy był ostatnio otwarty na Twoim koncie.
+
+Polityka prywatności, ciasteczka i regulamin są na dole każdej strony. Po istotnej zmianie regulaminu portal poprosi o ponowną akceptację. Jeśli się nie zgadzasz, możesz się wylogować albo usunąć konto.
 
 ## Logowanie
 

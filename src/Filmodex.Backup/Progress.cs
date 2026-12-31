@@ -43,6 +43,8 @@ public sealed class Progress(TimeSpan patience)
     {
         while (true)
         {
+            // Praca mogła się skończyć dokładnie wtedy, gdy minął czas. Liczy się jej wynik.
+            if (work.IsCompleted) return await work;
             var left = patience - TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref _last));
             if (left <= TimeSpan.Zero)
             {
@@ -54,8 +56,9 @@ public sealed class Progress(TimeSpan patience)
             {
                 return await work.WaitAsync(left, cancellationToken);
             }
-            catch (TimeoutException) when (!work.IsCompleted)
+            catch (TimeoutException)
             {
+                // Następny obrót sprawdzi, czy praca się skończyła, posunęła czy stoi.
             }
         }
     }

@@ -4,9 +4,11 @@
 
 ## Creating an account
 
-You need an invitation from the administrator. Open the link, enter a display name and a password (at least 12 characters). The link works once, for 7 days. If the administrator turned on Google, you can use a Google account instead of a password.
+You need an invitation from the administrator. Open the link, enter a display name and a password (at least 12 characters) and accept the terms of use. The link works once, for 7 days. If the administrator turned on Google, you can use a Google account instead of a password.
 
-Moderators and server administrators see your display name, and so do your friends and people in your groups. Only the main administrator sees your e-mail address.
+Moderators and server administrators see your display name, and so do your friends and people in your groups. Only the main administrator sees your e-mail address. They also see when you sign in and when the portal was last opened on your account.
+
+The privacy policy, cookies and terms of use are at the bottom of every page. After a significant change to the terms the portal asks you to accept them again. If you do not agree, you can sign out or delete your account.
 
 ## Signing in
 

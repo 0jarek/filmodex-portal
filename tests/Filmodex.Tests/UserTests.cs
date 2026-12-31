@@ -106,14 +106,14 @@ public sealed partial class UserTests(UserFixture database) : IClassFixture<User
     }
 
     private static Task<Reply> JoinAsync(TestApi api, string token, string name = "Osoba testowa") =>
-        api.NewBrowser().PostAsync("/api/join", new { token, displayName = name, password = Password, isMainAdmin = true, isModerator = true });
+        api.NewBrowser().PostAsync("/api/join", new { token, displayName = name, password = Password, terms = 1, isMainAdmin = true, isModerator = true });
 
     /// <summary>Zakłada konto z zaproszenia i zwraca zalogowaną przeglądarkę oraz ID konta.</summary>
     private static async Task<(Browser Browser, Guid Id, string Email)> UserAsync(TestApi api, Browser admin, string name = "Osoba testowa")
     {
         var (email, browser) = (NewEmail(), api.NewBrowser());
         var token = await InviteAsync(admin, email);
-        Assert.Equal(200, (await browser.PostAsync("/api/join", new { token, displayName = name, password = Password })).Status);
+        Assert.Equal(200, (await browser.PostAsync("/api/join", new { token, displayName = name, password = Password, terms = 1 })).Status);
         return (browser, (await FindAsync(admin, email)).GetProperty("userId").GetGuid(), email);
     }
 

@@ -25,7 +25,7 @@ A self-hosted catalogue of movies and series for one or many [Jellyfin](https://
 - **Watch history and favourites** from Jellyfin, for people who link their account.
 - **Suggestions** with a reason, groups, choosing a movie together and voting.
 - **Premiere calendar,** tracking, title requests, your own lists and notifications.
-- **For administrators:** moderation, missing episodes, duplicates, suspicious files, automatic backups with rotation, invitations, roles, passkeys and a second sign-in step.
+- **For administrators:** statistics, moderation, missing episodes, duplicates, suspicious files, automatic backups with rotation, invitations, roles, passkeys and a second sign-in step.
 - **Three looks,** Polish and English, and installation as an app from the browser.
 
 The portal needs the [Filmodex plugin](https://github.com/0jarek/filmodex-plugin) in Jellyfin. The plugin connects to the portal, never the other way round, so Jellyfin does not have to be reachable from the Internet.
@@ -81,6 +81,7 @@ How to go back to the previous version is described in [the installation guide](
 - Everything stays on your computer. There is no telemetry.
 - By default only one container, the worker, connects to the Internet. [The full list of addresses](docs/ADMINISTRATOR.md#internet-connections) is in the manual.
 - The database has no access to the Internet, and every container has only the passwords it needs.
+- A privacy policy, cookie information and terms of use are ready to edit. There are no advertising or tracking cookies.
 - Watch history, watchlists and suggestions are private, also from administrators.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).

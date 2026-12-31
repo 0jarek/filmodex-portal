@@ -12,6 +12,7 @@ import { NewsletterNews } from '../components/NewsletterNews'
 import { LetterFacts, LetterStateBadge } from '../components/NewsletterParts'
 import { NewsletterPreview } from '../components/NewsletterPreview'
 import { NewsletterSend } from '../components/NewsletterSend'
+import { RemovedHtml } from '../components/RemovedHtml'
 import { Tabs } from '../components/Tabs'
 import { letters, useDraft, writtenLanguages, type Check, type Letter, type LetterList, type LetterText, type Written } from '../newsletters'
 import { useAction, useLoad } from '../useAction'
@@ -140,20 +141,7 @@ function HtmlHelp({ check }: { check: Check }) {
         </dl>
         <p>{t('newsletter.marks.allowed')}</p>
       </div>
-      <div role="status">
-        <h4>{t('newsletter.removed.title')}</h4>
-        {check.removed.length === 0 ? (
-          <p>{t('newsletter.removed.none')}</p>
-        ) : (
-          <ul className={styles.removed}>
-            {check.removed.map((item) => (
-              <li key={`${item.language} ${item.kind} ${item.name}`}>
-                {t(`newsletter.languages.${item.language}`)}: {t([`newsletter.removed.kinds.${item.kind}`, 'newsletter.removed.kinds.tag'])} {item.name && <code>{item.name}</code>} {item.count > 1 && `× ${item.count}`}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <RemovedHtml items={check.removed} />
     </>
   )
 }

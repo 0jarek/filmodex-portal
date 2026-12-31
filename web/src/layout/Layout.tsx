@@ -7,6 +7,7 @@ import { BackupAlert } from '../components/BackupAlert'
 import { Bell, Count } from '../components/Bell'
 import { Footer } from '../components/Footer'
 import { Icon, type IconName } from '../components/Icon'
+import { LegalAlert } from '../components/LegalAlert'
 import { LinkNotice } from '../components/LinkNotice'
 import { Logo } from '../components/Logo'
 import { NewVersion } from '../components/NewVersion'
@@ -78,7 +79,7 @@ export function Layout({ name, user, children }: { name?: string; user: User | n
   const adminLinks: [string, IconName, string][] = user
     ? [
         ...(user.canModerate ? [['/moderation', 'moderation', 'nav.moderation'], ['/history', 'history', 'nav.history']] as [string, IconName, string][] : []),
-        ...(user.managesServers ? [['/requests/manage', 'request', 'requests.adminTitle'], [user.isMainAdmin ? '/search?absent=any' : '/search?absent=mine', 'elsewhere', 'nav.missing'], ['/library', 'tidy', 'tidy.title'], ['/servers', 'server', 'nav.servers']] as [string, IconName, string][] : []),
+        ...(user.managesServers ? [['/requests/manage', 'request', 'requests.adminTitle'], [user.isMainAdmin ? '/search?absent=any' : '/search?absent=mine', 'elsewhere', 'nav.missing'], ['/library', 'tidy', 'tidy.title'], ['/servers', 'server', 'nav.servers'], ['/statistics', 'ranking', 'statistics.title']] as [string, IconName, string][] : []),
         ...(user.isMainAdmin ? [['/users', 'people', 'nav.users'], ['/newsletters', 'letter', 'newsletter.title'], ['/settings', 'gear', 'nav.settings']] as [string, IconName, string][] : []),
       ]
     : []
@@ -143,10 +144,11 @@ export function Layout({ name, user, children }: { name?: string; user: User | n
         {user?.testAdminEnabled && <Message kind="warning">{t('testAdminWarning')}</Message>}
         {user?.isMainAdmin && (['tmdb', 'tvdb', 'mdblist'] as const).map((service) => <SourceAlert key={service} service={service} screen={pathname} />)}
         {user?.isMainAdmin && <BackupAlert screen={pathname} />}
+        {user?.isMainAdmin && <LegalAlert screen={pathname} />}
         {user && pathname !== '/account' && <LinkNotice screen={pathname} />}
         {children}
       </main>
-      {user && <Footer />}
+      <Footer signedIn={!!user} />
     </div>
   )
 }

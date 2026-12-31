@@ -15,7 +15,7 @@ public sealed partial class VodTests
         var email = $"u{Guid.NewGuid():N}@example.test";
         var link = (await _admin.PostAsync("/api/admin/invitations", new { email, send = false })).Body.GetProperty("link").GetString()!;
         var browser = _api.NewBrowser();
-        Assert.Equal(200, (await browser.PostAsync("/api/join", new { token = link[(link.IndexOf('#') + 1)..], displayName = "Osoba testowa", password = "dobre haslo testowe" })).Status);
+        Assert.Equal(200, (await browser.PostAsync("/api/join", new { token = link[(link.IndexOf('#') + 1)..], displayName = "Osoba testowa", password = "dobre haslo testowe", terms = 1 })).Status);
         var id = (await _admin.GetAsync("/api/admin/users")).Body.EnumerateArray().Single(user => user.GetProperty("email").GetString() == email).GetProperty("userId").GetGuid();
         Assert.Equal(204, (await _admin.SendAsync(HttpMethod.Put, $"/api/admin/users/{id}/roles", new { isMainAdmin = false, isModerator, instances })).Status);
         return (browser, id);

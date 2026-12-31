@@ -154,21 +154,7 @@ public sealed class SourceControl(NpgsqlDataSource database, NpgsqlDataSource na
                 // Logotypy są tylko z TMDB.
                 logos = tables == SourceTables.Tmdb ? new { total = row.GetInt32(13), ready = row.GetInt32(14) } : null,
             }, cancellationToken, tables == SourceTables.Tmdb ? "api" : tables.Service)).Single();
-        // Tytuł bez ID TMDB wymaga dwóch zapytań, a serial w TVDB zwykle też: po polsku i po angielsku.
-        var second = tables == SourceTables.Tmdb ? "NOT EXISTS (SELECT FROM catalog.external_ids e WHERE e.media_id = q.media_id AND e.provider = 'tmdb')" : "true";
-        var scans = await database.QueryAsync(
-            $"""
-            SELECT {ScanColumns}, q.titles, q.requests,
-                CASE WHEN cardinality(recent) >= 5 THEN extract(epoch FROM recent[cardinality(recent)] - recent[1])::float8 / (cardinality(recent) - 1) END,
-                CASE WHEN day = (now() AT TIME ZONE time_zone)::date THEN day_count ELSE 0 END, now() AT TIME ZONE time_zone
-            FROM {tables.Scans} s CROSS JOIN LATERAL (
-                SELECT count(*)::int AS titles, (count(*) + count(*) FILTER (WHERE {second}))::int AS requests
-                FROM {tables.Queue} q WHERE q.scan_id = s.scan_id) q
-            WHERE state <> 'done' OR finished_at > now() - interval '30 days' ORDER BY state = 'done', created_at DESC LIMIT 20
-            """,
-            row => new Scan(row.GetGuid(0), row.Nullable<Guid?>(1), row.GetString(2), row.GetString(3), new ScanWindow(row.Nullable<int?>(4), row.Nullable<int?>(5), row.Nullable<int?>(6)),
-                row.GetString(7), row.Nullable<string>(8), row.Nullable<DateTime?>(9), row.Nullable<DateTime?>(10), row.GetInt32(11), row.GetDateTime(12), row.Nullable<DateTime?>(13),
-                row.GetInt32(14), row.GetInt32(15), row.Nullable<double?>(16), row.GetInt32(17), row.GetDateTime(18)), cancellationToken);
+        var scans = await ScansAsync(cancellationToken);
         var servers = (await names.QueryAsync("SELECT instance_id, name FROM availability.instances", row => (row.GetGuid(0), row.GetString(1)), cancellationToken)).ToDictionary();
         // Tytuły dodane przez portal, których jeszcze nie widać, i powód. Każdy tytuł jest tu raz.
         var hidden = tables != SourceTables.Tmdb || !state.enabled ? null : (await database.QueryAsync(
@@ -195,6 +181,45 @@ public sealed class SourceControl(NpgsqlDataSource database, NpgsqlDataSource na
                 estimates = new[] { "normal", "slow", "very_slow" }.ToDictionary(mode => mode, mode => Seconds(scan with { Window = new ScanWindow(null, null, null) }, ScanEstimate.Interval(mode))),
             }),
         };
+    }
+
+    private async Task<List<Scan>> ScansAsync(CancellationToken cancellationToken)
+    {
+        // Tytuł bez ID TMDB wymaga dwóch zapytań, a serial w TVDB zwykle też: po polsku i po angielsku.
+        var second = tables == SourceTables.Tmdb ? "NOT EXISTS (SELECT FROM catalog.external_ids e WHERE e.media_id = q.media_id AND e.provider = 'tmdb')" : "true";
+        return await database.QueryAsync(
+            $"""
+            SELECT {ScanColumns}, q.titles, q.requests,
+                CASE WHEN cardinality(recent) >= 5 THEN extract(epoch FROM recent[cardinality(recent)] - recent[1])::float8 / (cardinality(recent) - 1) END,
+                CASE WHEN day = (now() AT TIME ZONE time_zone)::date THEN day_count ELSE 0 END, now() AT TIME ZONE time_zone
+            FROM {tables.Scans} s CROSS JOIN LATERAL (
+                SELECT count(*)::int AS titles, (count(*) + count(*) FILTER (WHERE {second}))::int AS requests
+                FROM {tables.Queue} q WHERE q.scan_id = s.scan_id) q
+            WHERE state <> 'done' OR finished_at > now() - interval '30 days' ORDER BY state = 'done', created_at DESC LIMIT 20
+            """,
+            row => new Scan(row.GetGuid(0), row.Nullable<Guid?>(1), row.GetString(2), row.GetString(3), new ScanWindow(row.Nullable<int?>(4), row.Nullable<int?>(5), row.Nullable<int?>(6)),
+                row.GetString(7), row.Nullable<string>(8), row.Nullable<DateTime?>(9), row.Nullable<DateTime?>(10), row.GetInt32(11), row.GetDateTime(12), row.Nullable<DateTime?>(13),
+                row.GetInt32(14), row.GetInt32(15), row.Nullable<double?>(16), row.GetInt32(17), row.GetDateTime(18)), cancellationToken);
+    }
+
+    /// <summary>
+    /// Ile tytułów czeka i ile to potrwa. Zatrzymany skan nie kończy się nigdy, więc jego tytuły są osobno i nie liczą się do czasu.
+    /// </summary>
+    /// <param name="titles">Tylko te tytuły, bez czasu, bo ten zależy od całej kolejki. Null: wszystkie.</param>
+    public async Task<object> QueueAsync(Guid[]? titles, CancellationToken cancellationToken)
+    {
+        var (state, waiting, other) = (await database.QueryAsync(
+            $"""
+            SELECT CASE WHEN NOT enabled THEN 'disabled' WHEN error IN ('invalid_key', 'account_blocked') THEN 'rejected' WHEN paused OR paused_until > now() THEN 'delayed' ELSE 'ready' END,
+                (SELECT count(*)::int FROM {tables.Queue} WHERE $1::uuid[] IS NULL OR media_id = ANY ($1)), (SELECT count(*)::int FROM {tables.Queue} WHERE scan_id IS NULL)
+            FROM {tables.Settings} LIMIT 1
+            """, row => (row.GetString(0), row.GetInt32(1), row.GetInt32(2)), cancellationToken, new object?[] { titles })).Single();
+        if (titles is not null) return new { state, waiting, held = 0, seconds = (long?)null };
+        var scans = (await ScansAsync(cancellationToken)).Where(scan => scan.State != "done").ToList();
+        var running = scans.Where(scan => scan.State == "running").ToList();
+        // Na serial w TVDB idą zwykle dwa zapytania.
+        var seconds = running.Sum(scan => Seconds(scan, ScanEstimate.Interval(scan.Mode))) + (long)Math.Ceiling(other * (tables == SourceTables.Tvdb ? 2 : 1) * ScanEstimate.Interval("normal").TotalSeconds);
+        return new { state, waiting, held = scans.Except(running).Sum(scan => scan.Titles), seconds = state == "ready" ? seconds : (long?)null };
     }
 
     private static long Seconds(Scan scan, TimeSpan perRequest) =>

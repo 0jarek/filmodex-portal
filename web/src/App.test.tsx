@@ -195,7 +195,7 @@ function serve(options: { user?: User | null; setup?: boolean; mail?: boolean; e
       security.confirmed ? new Response(null, { status: 204 }) : Response.json({ error: { code: 'confirm_required' } }, { status: 403 }),
     'GET /api/admin/google': () => Response.json({ clientId: 'klient', redirectUri: 'http://portal.test/api/google/callback', allowed: true }),
     'POST /api/join/check': (body) =>
-      body.token === 'dobry' ? Response.json({ email: 'nowy@example.test' }) : Response.json({ error: { code: 'link_invalid' } }, { status: 410 }),
+      body.token === 'dobry' ? Response.json({ email: 'nowy@example.test', termsVersion: 1 }) : Response.json({ error: { code: 'link_invalid' } }, { status: 410 }),
     'POST /api/join': () => {
       user = { ...admin, displayName: 'Nowy', isMainAdmin: false, managesServers: false, canModerate: false }
       return Response.json({ csrfToken: 'token' })
@@ -1196,9 +1196,10 @@ test('zaproszenie zakłada konto i znika z paska adresu', async () => {
   fireEvent.change(screen.getByLabelText(new RegExp(`^${pl.displayName}`)), { target: { value: 'Nowy' } })
   fireEvent.change(screen.getByLabelText(new RegExp(`^${pl.newPassword.label}`)), { target: { value: 'dlugie haslo 1' } })
   fireEvent.change(screen.getByLabelText(pl.newPassword.repeat), { target: { value: 'dlugie haslo 1' } })
+  fireEvent.click(screen.getByLabelText(pl.legal.accept))
   fireEvent.click(screen.getByRole('button', { name: pl.join.submit }))
   expect(await screen.findByRole('button', { name: i18n.t('menu.open', { name: 'Nowy' }) })).toBeTruthy()
-  expect(sent(mock, '/api/join')).toEqual([{ token: 'dobry', displayName: 'Nowy', password: 'dlugie haslo 1' }])
+  expect(sent(mock, '/api/join')).toEqual([{ token: 'dobry', displayName: 'Nowy', password: 'dlugie haslo 1', terms: 1 }])
 })
 
 test('zużyty link pokazuje powód', async () => {
@@ -3157,7 +3158,7 @@ test('w grupie: kto ogląda, wynik z powodem, zgoda i głosowanie z tytułem z k
   unmount()
   const title = open('/movies/m-1')
   fireEvent.click(await screen.findByRole('button', { name: `${pl.together.toVote}: Diuna` }))
-  fireEvent.click(screen.getByRole('link', { name: 'Wróć do grupy „Piątki” (2 w głosowaniu)' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'Wróć do grupy „Piątki” (2 w głosowaniu)' }))
   fireEvent.click(await screen.findByRole('button', { name: pl.together.startVote }))
 
   const ballot = within(await screen.findByRole('region', { name: pl.together.vote }))
@@ -3570,7 +3571,7 @@ test('wersja jest na dole strony tylko po zalogowaniu', async () => {
   serve({ user: null })
   open('/')
   await screen.findByRole('button', { name: pl.login.submit })
-  expect(screen.queryByRole('contentinfo')).toBeNull()
+  expect(screen.getByRole('contentinfo').textContent).not.toContain(current.version)
 })
 
 test('przeglądanie jest bez zapowiedzi, a szukanie zawsze je znajduje', async () => {

@@ -391,7 +391,7 @@ elif phase == "accounts":
     email, first_password, new_password = "widz@example.test", "pierwsze haslo widza", "drugie haslo widza"
     status, reply = admin.call("POST", "/api/admin/invitations", {"email": email, "send": True})
     check("zaproszenie wysłane, bez linku na ekranie", status == 200 and reply["link"] is None)
-    account = {"token": link_from_mail(email, "join"), "displayName": "Widz", "password": first_password}
+    account = {"token": link_from_mail(email, "join"), "displayName": "Widz", "password": first_password, "terms": 1}
     viewer = Browser()
     check("konto z zaproszenia z poczty", viewer.call("POST", "/api/join", account)[0] == 200)
     check("zaproszenie działa raz", Browser().call("POST", "/api/join", account)[0] == 410)
@@ -439,7 +439,7 @@ elif phase == "accounts":
     blocked = Browser()
     guest = {"email": "gosc@example.test", "send": False}
     link = admin.call("POST", "/api/admin/invitations", guest)[1]["link"].split("#")[1]
-    blocked.call("POST", "/api/join", {"token": link, "displayName": "Gość", "password": first_password})
+    blocked.call("POST", "/api/join", {"token": link, "displayName": "Gość", "password": first_password, "terms": 1})
     person = next(row for row in admin.call("GET", "/api/admin/users")[1] if row["email"] == guest["email"])
     check("blokada działa od razu", admin.call("POST", f"/api/admin/users/{person['userId']}/block", {})[0] == 204
           and blocked.call("GET", "/api/movies")[0] == 401)
